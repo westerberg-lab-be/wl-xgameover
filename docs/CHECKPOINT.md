@@ -17,7 +17,7 @@ imports and holds only `__version__ = "0.0.1"`. Created public under westerberg-
   retired navy or color word, the manifest names this package) and `tests/test_backlog.py`
   (wl-xcon's, with `XE-` IDs). `tests/conftest.py` finds the wl-preproc, wl-xtasks and wl-xcon
   checkouts and gives every later task `preproc_root`, `xtasks_root` and `library_path`.
-- **CI** (`.github/workflows/ci.yml`): pytest on 3.11 and 3.13 with all three checkouts required,
+- **CI** (`.github/workflows/ci.yml`): pytest on 3.13 only with all three checkouts required,
   the mutation gate on changed modules each push, the full sweep nightly.
   `.github/workflows/manifest.yml` runs `wl-check` at wl-manifest's pinned commit.
 - **`wl.yaml` publishes nothing yet**: `wl-check` fails a `publishes` entry whose `at` is missing,
