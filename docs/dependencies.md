@@ -7,7 +7,7 @@ read from the project's own files is marked UNVERIFIED.
 
 ## Runtime
 
-- **Python** (`>=3.11`) — `tomllib` reads a task's declaration. License: the Python Software Foundation License Version 2, the `LICENSE.txt` shipped with Python 3.13.9, read 2026-12-06.
+- **Python** (`>=3.13`) — `tomllib` reads a task's declaration. License: the Python Software Foundation License Version 2, the `LICENSE.txt` shipped with Python 3.13.9, read 2026-12-06.
 - **numpy** (`>=1.26`) — the arrays every block computes on. License: `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0`, the `License-Expression` of numpy 2.5.5's wheel, with its `LICENSE.txt`, read 2026-12-06.
 - **pydantic** (`>=2`) — the session model, the declaration, the report and their JSON Schemas. License: MIT, the `LICENSE` in pydantic 2.14.4's wheel, read 2026-12-06.
 - **matplotlib** (`>=3.8`) — each block's figures, drawn headless to PNG. License: the Matplotlib License, a PSF-based permissive license ("License agreement for matplotlib versions 1.3.0 and later"), the `LICENSE` in matplotlib 3.11.2's wheel, read 2026-12-06.
