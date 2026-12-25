@@ -16,11 +16,12 @@ read from the project's own files is marked UNVERIFIED.
 
 - **pytest** (`>=8`, extra `dev`) — the suite. License: MIT, the `LICENSE` in pytest 9.2.0's wheel, read 2026-12-06.
 - **coverage** (`>=7.10`, extra `dev`) — what the suite covers. License: Apache-2.0, the `LICENSE.txt` and `NOTICE.txt` in coverage 7.18.0's wheel, read 2026-12-06.
-- **pyyaml** (`>=6`, extra `test`) — what wl-preproc's readers need in order to import, and how `tests/test_skeleton.py` reads `wl.yaml`. License: MIT, the `LICENSE` in PyYAML 6.0.4's wheel, read 2026-12-06.
+- **pyyaml** (`>=6`, extra `test`) — what wl-xsavefile's readers need in order to import, and how `tests/test_skeleton.py` reads `wl.yaml`. License: MIT, the `LICENSE` in PyYAML 6.0.4's wheel, read 2026-12-06.
+- **h5py** (`>=3`, extra `test`) — what wl-xsavefile's NWB reader needs in order to open a file; in production it comes with wl-xsavefile, installed beside this package. License: BSD-3-Clause, the `LICENSE` and `licenses/` (HDF5 and others, BSD-style) in h5py 3.16.0's wheel, read 2026-12-25.
 
 ## Lab packages (checkouts, not installed by `pip install -e .`)
 
-- **wl-preproc** — its readers of the rig record and the canonical NWB, pinned at `aa743b5e88369e6bd0a7e622ee4e9ce50ccd27b9` (`wl.yaml`). License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-preproc, read 2026-12-06.
-- **wl-sync** — imported by wl-preproc's readers; CI installs it alone at the commit wl-preproc's `pyproject.toml` pins. License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-sync, read 2026-12-06.
+- **wl-xsavefile** (wl-xpreproc until 2026-12-24) — its readers of the rig record and the canonical NWB, pinned at `8d26465b488ee5b92b21abc799f7d3a5f17ce042` (`wl.yaml`). License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-xsavefile, read 2026-12-07.
+- **wl-sync** — imported by wl-xsavefile's readers; CI installs it alone at the commit wl-xsavefile's `pyproject.toml` pins. License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-sync, read 2026-12-06.
 - **wl-xtasks** — each task's analysis declaration. License: Apache-2.0, as GitHub reports, read 2026-12-06.
 - **wl-xcon** — `docs/references/library.bib`, the citation library. License: Apache-2.0; this repository's `LICENSE` is a byte copy of its file (`tests/test_skeleton.py`).

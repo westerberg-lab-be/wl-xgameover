@@ -1,0 +1,92 @@
+{
+  "additionalProperties": false,
+  "description": "A block's numbers, numbers.json, with each metric's unit beside it and the block's version. At most 8388608 bytes (NUMBERS_MAX_BYTES, an engineering default): a writer refuses a larger file whole, never cutting it.",
+  "properties": {
+    "block": {
+      "title": "Block",
+      "type": "string"
+    },
+    "block_version": {
+      "title": "Block Version",
+      "type": "integer"
+    },
+    "lower_bounds": {
+      "description": "The metrics that are the least the true number can be, since part of what they count is not known: shown as \"at least\", and never drawn, averaged or compared with another session's.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Lower Bounds",
+      "type": "array"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "schema": {
+      "const": "wl-xgameover/block_numbers/1",
+      "default": "wl-xgameover/block_numbers/1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "session_only": {
+      "description": "The metrics that mean something within this session alone: never drawn, averaged or compared with another session's, nor held to a bound.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Session Only",
+      "type": "array"
+    },
+    "settings": {
+      "additionalProperties": true,
+      "title": "Settings",
+      "type": "object"
+    },
+    "tables": {
+      "additionalProperties": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "title": "Tables",
+      "type": "object"
+    },
+    "units": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Units",
+      "type": "object"
+    }
+  },
+  "required": [
+    "block",
+    "block_version",
+    "metrics",
+    "units"
+  ],
+  "title": "BlockNumbers",
+  "type": "object",
+  "x-max-bytes": 8388608
+}

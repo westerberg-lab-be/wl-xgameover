@@ -1,0 +1,368 @@
+{
+  "$defs": {
+    "ExcludedRun": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "marked_bad",
+            "not_selected"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "run_number": {
+          "title": "Run Number",
+          "type": "integer"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_number",
+        "task",
+        "reason"
+      ],
+      "title": "ExcludedRun",
+      "type": "object"
+    },
+    "Input": {
+      "additionalProperties": false,
+      "description": "A file a report was built from. `task` is the task it was read for; None for the file\nanalyzed. A declaration and a past report are hashed (`sha256`, hex). The analyzed file is\nrecorded by path, size and mtime, the fallback wl.works' Plan 18 section 2.2 names (ask W1);\na rig record's folder by the sum of its files' sizes and the latest of their mtimes. A past\nreport's path is relative to the tree the past was read from: the reports root, or for a side\nreport (`ReportManifest.side`) the live tree its `--past-from` named.",
+      "properties": {
+        "mtime_utc": {
+          "format": "date-time",
+          "title": "Mtime Utc",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "nwb",
+            "rig_record",
+            "declaration",
+            "past_report"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "size": {
+          "title": "Size",
+          "type": "integer"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task"
+        }
+      },
+      "required": [
+        "role",
+        "path",
+        "size",
+        "mtime_utc"
+      ],
+      "title": "Input",
+      "type": "object"
+    },
+    "TaskEntry": {
+      "additionalProperties": false,
+      "description": "One task the file records, what became of it, and when and by what it was last run.\n`report` is its `report.json`, relative to the identifier's folder; `lines` are a refused\ndeclaration's problems, one a line.",
+      "properties": {
+        "lines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
+        "run_at": {
+          "format": "date-time",
+          "title": "Run At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "analyzed",
+            "no_declaration",
+            "declaration_refused",
+            "no_trials"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "wl_xgameover": {
+          "$ref": "#/$defs/WlXgameover"
+        },
+        "wl_xtasks_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wl Xtasks Commit"
+        }
+      },
+      "required": [
+        "task",
+        "status",
+        "run_at",
+        "wl_xgameover"
+      ],
+      "title": "TaskEntry",
+      "type": "object"
+    },
+    "WlXgameover": {
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commit"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "title": "WlXgameover",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A file's report manifest, manifest.json: its identity, its inputs and what became of each task it records. The provenance and created_at at its top are the last run's; each task's row keeps its own. At most 262144 bytes (MANIFEST_MAX_BYTES, an engineering default): a writer refuses a larger file whole, never cutting it.",
+  "properties": {
+    "activation_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Activation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "demo": {
+      "title": "Demo",
+      "type": "boolean"
+    },
+    "excluded": {
+      "items": {
+        "$ref": "#/$defs/ExcludedRun"
+      },
+      "title": "Excluded",
+      "type": "array"
+    },
+    "identifier": {
+      "title": "Identifier",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/Input"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "montage_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Montage Id"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "rig": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rig"
+    },
+    "schema": {
+      "const": "wl-xgameover/report_manifest/1",
+      "default": "wl-xgameover/report_manifest/1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "session_datetime": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Datetime"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "side": {
+      "default": false,
+      "description": "A side report: written by `wlxgo run --past-from DIR` apart from the live tree DIR, whose reports its history reads. wl-xsavefile writes one for a request covering only some of a task's runs (the PI's ruling, 2026-12-07). A side report raises no flags (its task reports' flags are empty and their flag_notes say \"flags are not raised on a report covering only some runs\"), is never read as any session's past, and is never merged with a live report's manifest.",
+      "title": "Side",
+      "type": "boolean"
+    },
+    "source": {
+      "enum": [
+        "nwb",
+        "rig_record",
+        "sim",
+        "live_stream"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "subject": {
+      "title": "Subject",
+      "type": "string"
+    },
+    "supersedes_activation_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Activation Id"
+    },
+    "synthetic": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Synthetic",
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/TaskEntry"
+      },
+      "title": "Tasks",
+      "type": "array"
+    },
+    "wl_xgameover": {
+      "$ref": "#/$defs/WlXgameover"
+    },
+    "wl_xtasks_commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wl Xtasks Commit"
+    }
+  },
+  "required": [
+    "identifier",
+    "subject",
+    "session_id",
+    "demo",
+    "source",
+    "wl_xgameover",
+    "created_at"
+  ],
+  "title": "ReportManifest",
+  "type": "object",
+  "x-max-bytes": 262144
+}
