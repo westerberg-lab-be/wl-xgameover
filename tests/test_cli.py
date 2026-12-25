@@ -1,4 +1,4 @@
-"""`wlxe`: its commands and exit codes (0 written or passed, 1 nothing written, 2 usage, 4 a
+"""`wlxgo`: its commands and exit codes (0 written or passed, 1 nothing written, 2 usage, 4 a
 declaration refused, 5 the file refused by wl-xsavefile's reader)."""
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from _blocks import REGISTRY, declare, reset
 
-from wl_xeval import blocks, cli, preproc, report, runner, sim
-from wl_xeval.session import SessionView
-from wl_xeval.sim import SimTrial
+from wl_xgameover import blocks, cli, preproc, report, runner, sim
+from wl_xgameover.session import SessionView
+from wl_xgameover.sim import SimTrial
 
 
 @pytest.fixture(autouse=True)
@@ -53,7 +53,7 @@ def test_runs_option_selects_runs(tmp_path, opened, capsys):
     assert capsys.readouterr().out.strip() == str(folder)
     manifest = report.ReportManifest.model_validate_json((folder / "manifest.json").read_bytes())
     assert [(row.run_number, row.reason) for row in manifest.excluded] == [(2, "not_selected")]
-    assert (manifest.wl_xeval.commit, manifest.wl_xtasks_commit) == ("c" * 40, "d" * 40)
+    assert (manifest.wl_xgameover.commit, manifest.wl_xtasks_commit) == ("c" * 40, "d" * 40)
     assert (manifest.inputs[0].role, manifest.inputs[0].path) == ("nwb", str(tmp_path / "file.nwb"))
 
 
@@ -170,7 +170,7 @@ def test_rerun_runs_oldest_first(tmp_path, three, capsys):
     assert [Path(line).name for line in printed] == [f"sim-sim-202701{day:02d}T120000Z" for day in (2, 9, 14)]
     for line in printed:
         manifest = report.ReportManifest.model_validate_json((Path(line) / "manifest.json").read_bytes())
-        assert manifest.wl_xeval.commit == "c" * 40
+        assert manifest.wl_xgameover.commit == "c" * 40
 
 
 def test_rerun_goes_on_past_a_file_that_fails_and_exits_1(tmp_path, three, monkeypatch, capsys):
@@ -186,7 +186,7 @@ def test_rerun_goes_on_past_a_file_that_fails_and_exits_1(tmp_path, three, monke
     assert cli.main(_rerun(tmp_path, ["b.nwb", "c.nwb", "a.nwb"])) == 1
     out = capsys.readouterr()
     assert len(out.out.split()) == 2
-    assert f"wlxe rerun: {tmp_path / 'a.nwb'}: nothing could be written" in out.err and "a disk fell off" in out.err
+    assert f"wlxgo rerun: {tmp_path / 'a.nwb'}: nothing could be written" in out.err and "a disk fell off" in out.err
 
 
 def test_rerun_goes_on_past_a_file_that_cannot_be_read_and_exits_1(tmp_path, three, monkeypatch, capsys):
@@ -202,7 +202,7 @@ def test_rerun_goes_on_past_a_file_that_cannot_be_read_and_exits_1(tmp_path, thr
     assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb", "c.nwb"])) == 1
     assert [name for _, name, _ in ran] == ["c.nwb", "b.nwb"]
     err = capsys.readouterr().err
-    assert f"wlxe rerun: {tmp_path / 'a.nwb'} cannot be read" in err and "not an NWB file" in err
+    assert f"wlxgo rerun: {tmp_path / 'a.nwb'} cannot be read" in err and "not an NWB file" in err
 
 
 def test_rerun_with_a_task_passes_over_files_without_it(tmp_path, three, capsys):
@@ -210,7 +210,7 @@ def test_rerun_with_a_task_passes_over_files_without_it(tmp_path, three, capsys)
     assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb"], "--task", "sim_task")) == 0
     assert ran == [(9, "a.nwb", "sim_task"), (14, "b.nwb", "sim_task")]
     assert cli.main(_rerun(tmp_path, ["b.nwb"], "--task", "other_task")) == 0
-    assert f"wlxe rerun: {tmp_path / 'b.nwb'} records no task 'other_task', so it is passed over" in \
+    assert f"wlxgo rerun: {tmp_path / 'b.nwb'} records no task 'other_task', so it is passed over" in \
         capsys.readouterr().err
 
 
@@ -235,8 +235,8 @@ def test_rerun_goes_on_past_a_refused_file_and_exits_5(tmp_path, three, monkeypa
     assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb", "c.nwb"])) == 5
     assert [name for _, name, _ in ran] == ["b.nwb"]
     assert capsys.readouterr().err.splitlines() == [
-        f"wlxe rerun: the reader refused {tmp_path / 'a.nwb'}: a: layout 99",
-        f"wlxe rerun: the reader refused {tmp_path / 'c.nwb'}: c: no trials table"]
+        f"wlxgo rerun: the reader refused {tmp_path / 'a.nwb'}: a: layout 99",
+        f"wlxgo rerun: the reader refused {tmp_path / 'c.nwb'}: c: no trials table"]
 
     def cannot(view, **options):
         raise RuntimeError("a disk fell off")
@@ -274,12 +274,12 @@ def test_rerun_runs_an_undated_file_last(tmp_path, three, monkeypatch):
                                   ["run", "--nwb", "x", "--xtasks", "y", "--reports", "z", "--past-from"]])
 def test_usage_errors_exit_2(argv, capsys):
     assert cli.main(argv) == 2
-    assert "usage: wlxe" in capsys.readouterr().err
+    assert "usage: wlxgo" in capsys.readouterr().err
 
 
 def test_help_exits_0(capsys):
     assert cli.main(["--help"]) == 0
-    assert "usage: wlxe" in capsys.readouterr().out
+    assert "usage: wlxgo" in capsys.readouterr().out
 
 
 def test_check_exits_4_on_a_bad_declaration_and_0_on_a_good_one(tmp_path, monkeypatch, capsys, library_path):
@@ -319,8 +319,8 @@ def test_blocks_prints_the_catalogue(monkeypatch, capsys):
 
 
 def test_the_command_is_installed():
-    """`pyproject.toml`'s script names `wl_xeval.cli:main`."""
+    """`pyproject.toml`'s script names `wl_xgameover.cli:main`."""
     import tomllib
 
     project = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())["project"]
-    assert project["scripts"] == {"wlxe": "wl_xeval.cli:main"}
+    assert project["scripts"] == {"wlxgo": "wl_xgameover.cli:main"}

@@ -25,7 +25,7 @@ by a test. Each rule, in the form of wl-xcon's
 `docs/references/decisions.md`:
 
 **An abort counts as wrong.**
-- *Decided:* 2026-12-06, the PI, asked again in plain terms after wl-xeval's Task 13 had described
+- *Decided:* 2026-12-06, the PI, asked again in plain terms after wl-xgameover's Task 13 had described
   `abort` wrongly (as looking away before the go): of a saccade after the go that lands on no
   disc, "Count it as wrong". It is an answer, in `answered`, and not correct; its share,
   `share_abort`, is reported too.
@@ -38,7 +38,7 @@ by a test. Each rule, in the form of wl-xcon's
   `share_fixation_break`.
 
 **No response counts as wrong.**
-- *Decided:* 2026-12-07, the PI, answering wl-xeval build 1's final review (I1): the go comes and
+- *Decided:* 2026-12-07, the PI, answering wl-xgameover build 1's final review (I1): the go comes and
   no saccade is made before the window closes; it counts as wrong, as the rig counts it. Until
   then it was left out of the answers here, as "no engagement".
 - *Where:* `ANSWERED` here, and so `outcome_grid`; its share, `share_no_response`, is still
@@ -99,13 +99,13 @@ from typing import TYPE_CHECKING
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.session import key_column
-from wl_xeval.table import Table, plain
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.session import key_column
+from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["FAMILIES", "FAMILY_ORDER", "OTHER", "CORRECT", "ANSWERED", "CATCH", "SHARES", "BehaviorSummary",
            "family_of", "outcome_order", "fraction", "counts", "present_columns", "in_trial_order",
@@ -524,7 +524,7 @@ class BehaviorSummary:
 def _style(order: Sequence[str]) -> dict[str, tuple[str, str]]:
     """Each outcome's color and hatch in the bars: `correct` magenta, the rest the lab's other
     series colors in turn, a hatch telling apart each reuse of a color."""
-    from wl_xeval.figures import MAGENTA, NAVY, SKY, SLATE, TEAL_ON_PAPER, VIOLET
+    from wl_xgameover.figures import MAGENTA, NAVY, SKY, SLATE, TEAL_ON_PAPER, VIOLET
 
     others = (NAVY, TEAL_ON_PAPER, VIOLET, SKY, SLATE)
     style, index = {}, 0
@@ -543,7 +543,7 @@ def _outcome_bars(groups: list[tuple[tuple, Table]], labels: Sequence[str], kept
     """One horizontal bar a group, top to bottom, stacked by outcome, each segment its share of the
     group's trials, the group named by its label (`group_labels`). Horizontal, so a group's label is
     never turned or crowded by its neighbors'."""
-    from wl_xeval.figures import PAPER, label, names, new_figure, no_data
+    from wl_xgameover.figures import PAPER, label, names, new_figure, no_data
 
     # Tall enough for a bar a group and for the legend's entries, one under the other; with more
     # entries than groups, the bars keep their thickness at the top, beside the legend's first.
@@ -582,7 +582,7 @@ def _over_session(bins: list[dict], bin_trials: int, first: int | None, last: in
     session's trials from `first` to `last`."""
     from matplotlib.ticker import MaxNLocator
 
-    from wl_xeval.figures import NAVY, new_figure, no_data
+    from wl_xgameover.figures import NAVY, new_figure, no_data
 
     fig = new_figure(3.6, 2.6)
     ax = fig.add_subplot()

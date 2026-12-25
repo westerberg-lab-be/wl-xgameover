@@ -16,9 +16,9 @@ direction reports a **false pass** -- the mutation never actually ran, and a vac
 test is pronounced sound. That is the failure this exists to prevent, so it cannot
 depend on anyone remembering to clear a cache.
 
-    python3 tools/mutate.py wl_xeval/<module>.py <function>
-    python3 tools/mutate.py --all wl_xeval/<module>.py
-    python3 tools/mutate.py --all --only <function>,<function> wl_xeval/<module>.py
+    python3 tools/mutate.py wl_xgameover/<module>.py <function>
+    python3 tools/mutate.py --all wl_xgameover/<module>.py
+    python3 tools/mutate.py --all --only <function>,<function> wl_xgameover/<module>.py
 
 `--only` narrows `--all` to the names given, in `--all`'s own order, with the same
 baseline before and restored suite after. It exists so `tools/mutation_gate.py
@@ -29,9 +29,9 @@ never run must not read as one that was.
 **The map** (`--build-map PATH`; CI-time design §4.1, approved by the PI 2026-11-21). One
 run of the whole suite under coverage.py (`tools/suite_progress/coverage.ini`), with the
 progress plugin filing each test's lines under its pytest node id, writes a JSON file:
-every test id in run order, for each function of each `wl_xeval/*.py` the tests whose
+every test id in run order, for each function of each `wl_xgameover/*.py` the tests whose
 context reached a line of its body (`_body_lines`), and a hash of every file under
-`wl_xeval/` and `tests/` (`tree_hash`), so a map read against another tree is refused
+`wl_xgameover/` and `tests/` (`tree_hash`), so a map read against another tree is refused
 (`load_map`). Its run is a baseline -- it must be green, and the plugin must have recorded
 its tests -- so a test that is red only under coverage refuses the map, by name.
 
@@ -62,7 +62,7 @@ map's run is the call's baseline (Q2, "In this build"): no baseline and no resto
 run here, and the map is refused unless the tree still hashes as it did when the map was
 built. The caller runs the one restored suite:
 
-    python3 tools/mutate.py --all --map .mutation-map.json wl_xeval/<module>.py
+    python3 tools/mutate.py --all --map .mutation-map.json wl_xgameover/<module>.py
     python3 tools/mutate.py --restored
 
 How much this saves is an estimate; the closing tally prints each kind's count and
@@ -70,11 +70,11 @@ seconds, and the first nightly under the CI-time build is the measurement.
 """
 
 #: Provenance: copied from wl-xcon's `tools/mutate.py` at its `origin/main`
-#: commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xeval's T4, replacing T0's copy of
-#: the stale 293a66e1), changed only where it names wl-xcon: the package is `wl_xeval` (`PACKAGE_DIR`,
-#: `MAP_DIRS`, the usage examples), the progress plugin is `wlxe_suite_progress`, its variables are
-#: `WLXE_SUITE_PROGRESS`, `WLXE_COV_CONTEXT` and `WLXE_SUITE_SELECT` (this repository's variables
-#: start `WLXE_`), and temporary files start `wlxe-`.
+#: commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xgameover's T4, replacing T0's copy of
+#: the stale 293a66e1), changed only where it names wl-xcon: the package is `wl_xgameover` (`PACKAGE_DIR`,
+#: `MAP_DIRS`, the usage examples), the progress plugin is `wlxgo_suite_progress`, its variables are
+#: `WLXGO_SUITE_PROGRESS`, `WLXGO_COV_CONTEXT` and `WLXGO_SUITE_SELECT` (this repository's variables
+#: start `WLXGO_`), and temporary files start `wlxgo-`.
 #: The comments' history (XC- items, CI runs, dates) is wl-xcon's, kept as the reasons the code
 #: is as it is. A fix made there is not made here unless it is copied.
 
@@ -97,7 +97,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 #: The package the map covers, every `*.py` directly in it (Call 8 of the CI-time plan).
-PACKAGE_DIR = "wl_xeval"
+PACKAGE_DIR = "wl_xgameover"
 
 #: Written before a file is mutated and removed after it is restored. A `finally`
 #: cannot survive SIGKILL, and a timeout kills -- which once left a neutered
@@ -219,19 +219,19 @@ SAMPLE_SECONDS = 1.0
 #: The pytest plugin that records each test as it runs, in a directory of its own so
 #: that putting it on the child's `PYTHONPATH` exposes nothing else in `tools/`.
 PROGRESS_PLUGIN_DIR = Path(__file__).resolve().parent / "suite_progress"
-PROGRESS_PLUGIN = "wlxe_suite_progress"
+PROGRESS_PLUGIN = "wlxgo_suite_progress"
 #: The variable naming the plugin's file. Without it the plugin writes nothing.
-PROGRESS_ENV = "WLXE_SUITE_PROGRESS"
-#: The plugin's two other variables (`wlxe_suite_progress.CONTEXT_ENV` and `SELECT_ENV`,
+PROGRESS_ENV = "WLXGO_SUITE_PROGRESS"
+#: The plugin's two other variables (`wlxgo_suite_progress.CONTEXT_ENV` and `SELECT_ENV`,
 #: spelled again here because this file loads by path and cannot import the plugin;
 #: `tests/test_mutate.py` holds the two spellings equal). The running test's id, read by
 #: `COVERAGE_RC`'s `context`; and the file listing the ids a run keeps.
-CONTEXT_ENV = "WLXE_COV_CONTEXT"
-SELECT_ENV = "WLXE_SUITE_SELECT"
+CONTEXT_ENV = "WLXGO_COV_CONTEXT"
+SELECT_ENV = "WLXGO_SUITE_SELECT"
 #: The map's coverage configuration (CI-time design §4.1).
 COVERAGE_RC = PROGRESS_PLUGIN_DIR / "coverage.ini"
 #: What the map's hash covers (`tree_hash`): what a test can import or read.
-MAP_DIRS = ("wl_xeval", "tests")
+MAP_DIRS = ("wl_xgameover", "tests")
 
 #: `-rfE` makes pytest end with one line per failed or errored test. **Keeping only
 #: the last line is how the 2026-09-25 nightly went red on a flaky test without once
@@ -484,7 +484,7 @@ def _suite_env() -> dict[str, str]:
     labeled, or selected, by a run around this one (Call 9 of the CI-time plan).
 
     The nightly's map run executes this file's own tests, and those build toy maps: a
-    coverage run inside a coverage run. Inherited, `WLXE_COV_CONTEXT` would become the
+    coverage run inside a coverage run. Inherited, `WLXGO_COV_CONTEXT` would become the
     inner run's static context and every label `outer|inner`, matching no node id;
     `COVERAGE_PROCESS_START` or `COVERAGE_PROCESS_CONFIG` would start the outer
     measurement in the inner interpreter (coverage 7.17.4, `control.py:1490-1491` and its
@@ -517,7 +517,7 @@ def _run_suite(
     Given `coverage_file`, under `coverage run --rcfile=COVERAGE_RC`, its data written
     beside that path (`COVERAGE_FILE`; one file per process, combined by `build_map`).
     `paths` are pytest's positional arguments, so only those files are collected; `select`
-    is written to a JSON file named by `WLXE_SUITE_SELECT`, never to argv, and removed after.
+    is written to a JSON file named by `WLXGO_SUITE_SELECT`, never to argv, and removed after.
     The environment is `_suite_env()`, so a run nested in a measured one starts clean.
 
     `cwd` is only ever the repository in use; it is a parameter so a test can run
@@ -525,7 +525,7 @@ def _run_suite(
     """
     stop = [] if maxfail is None else [f"--maxfail={maxfail}"]
     _clear_pycache()
-    handle, name = tempfile.mkstemp(prefix="wlxe-suite-progress-", suffix=".jsonl")
+    handle, name = tempfile.mkstemp(prefix="wlxgo-suite-progress-", suffix=".jsonl")
     os.close(handle)
     progress = Path(name)
     chosen: Path | None = None
@@ -541,7 +541,7 @@ def _run_suite(
     start = time.monotonic()
     try:
         if select is not None:
-            handle, name = tempfile.mkstemp(prefix="wlxe-suite-select-", suffix=".json")
+            handle, name = tempfile.mkstemp(prefix="wlxgo-suite-select-", suffix=".json")
             with os.fdopen(handle, "w", encoding="utf-8") as listed:
                 json.dump(list(select), listed)
             chosen = Path(name)
@@ -609,7 +609,7 @@ class Progress(NamedTuple):
 
 
 def _read_progress(text: str, now: float) -> Progress:
-    """Read the plugin's JSON lines (`tools/suite_progress/wlxe_suite_progress.py`).
+    """Read the plugin's JSON lines (`tools/suite_progress/wlxgo_suite_progress.py`).
 
     **The file, never pytest's terminal output.** A killed suite's output stops
     mid-line and carries no summary; the file holds one record per event, written
@@ -1078,7 +1078,7 @@ def mutate(
       run has it, and `selected_limit`, its tests' share of the map's run (never over
       `limit`; `SuiteMap.selected_limit` says why that is verdict-safe). The selected
       files are pytest's positional arguments and the ids go in the file
-      `WLXE_SUITE_SELECT` names, never on argv (one id reached 65 KB, XC-331).
+      `WLXGO_SUITE_SELECT` names, never on argv (one id reached 65 KB, XC-331).
       **It is a catch only if a failure or error is named.** An exit code alone is not:
       a usage error (4) or "no tests ran" (5) is the harness, not a test. Ids not
       collected are counted in the tally, never fatal (Review Focus 3). **Or if it ran
@@ -1299,7 +1299,7 @@ class SuiteMap(NamedTuple):
     """Which tests reach each function, from one green run under coverage.
 
     `tests` is every test the run started, in its order; `functions` maps a module's
-    path (`"wl_xeval/x.py"`) and a function's name to indices into `tests`; `unmatched`
+    path (`"wl_xgameover/x.py"`) and a function's name to indices into `tests`; `unmatched`
     counts the labels that were not a recorded node id, which select nothing. `seconds`
     and `started` are the run's, so a later call can take its baseline from the map;
     `took` is each test's own time in it, start to teardown, in `tests` order, so a
@@ -1404,7 +1404,7 @@ def build_map(out: Path, cwd: Path = ROOT) -> SuiteMap:
             'the map needs coverage.py: pip install "coverage>=7.10" (the `dev` extra)'
         ) from None
     tree = tree_hash(cwd)
-    scratch = Path(tempfile.mkdtemp(prefix="wlxe-map-"))
+    scratch = Path(tempfile.mkdtemp(prefix="wlxgo-map-"))
     try:
         run = _run_suite(
             cwd, timeout=BASELINE_TIMEOUT_SECONDS, coverage_file=scratch / ".coverage"

@@ -8,7 +8,7 @@ ignored), then held to `check`. `load` raises `DeclarationError` with one line p
 starting with the field it is about, and every problem is reported at once.
 
 **When a block runs** (wl-xonline's ask XE1). `BlockUse.when` is `"offline"` (the default: after
-wl-xsavefile, by wl-xeval's runner), `"online"` (live, by wl-xonline, during the session) or `"both"`.
+wl-xsavefile, by wl-xgameover's runner), `"online"` (live, by wl-xonline, during the session) or `"both"`.
 A live line carries the trial's record and nothing else, so a block run `online` or `both` may need
 `"trials"` only; `check` refuses one that needs more. `when` is content, so it moves the version.
 
@@ -45,7 +45,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from wl_xeval.session import NAME_MAX, NAME_MIN, NAME_RULE, is_name
+from wl_xgameover.session import NAME_MAX, NAME_MIN, NAME_RULE, is_name
 
 __all__ = ["DECLARATION_FILE", "FORMAT", "NAME_RULE", "NAME_MIN", "NAME_MAX", "WHEN", "LIVE_NEEDS", "NEURAL_NEEDS",
            "FlagSettings", "BlockUse", "Expectation", "Declaration", "Loaded", "Basis", "DeclarationError",
@@ -179,7 +179,7 @@ def check(declaration: Declaration, *, library_keys: frozenset[str] | None,
     """One line per problem with `declaration`, none when it may be used. Each check refuses only
     what cannot be (the plan's "Checks")."""
     if registry is None:
-        from wl_xeval.blocks import BLOCKS
+        from wl_xgameover.blocks import BLOCKS
 
         registry = BLOCKS
     lines = [] if is_name(declaration.task) else [f"task: {declaration.task!r} breaks the name rule: {_RULE_WORDS}"]

@@ -1,4 +1,4 @@
-"""wl-xsavefile's frozen NWB files, read by `preproc.open_nwb` and analyzed by `wlxe run`.
+"""wl-xsavefile's frozen NWB files, read by `preproc.open_nwb` and analyzed by `wlxgo run`.
 
 The files are wl-xsavefile's `docs/fixtures/nwb/v<layout>/<case>/`, one `.nwb` with the
 `expected.json` its own reader gave when it was frozen, and never edited. Every layout its reader
@@ -6,7 +6,7 @@ accepts has a folder, and every file in every one is read here, so a layout this
 read fails here. Four cases are grafted from wl-xcon sessions and hold the rig's record beside the
 file: the two paths, the file and the record, are held to one answer on them.
 
-CI requires the checkout (`WLXE_REQUIRE_XSAVEFILE`), so none of this is skipped there."""
+CI requires the checkout (`WLXGO_REQUIRE_XSAVEFILE`), so none of this is skipped there."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 from _blocks import declare
 
-from wl_xeval import cli, preproc, session
+from wl_xgameover import cli, preproc, session
 
 #: Every frozen case, by layout. A new one is added here when the pin moves to it.
 CASES = {
@@ -272,7 +272,7 @@ pupil_baseline = "early"
 
 
 @pytest.mark.parametrize("layout, case", ALL)
-def test_wlxe_run_reports_on_every_frozen_file(frozen, tmp_path, layout, case):
+def test_wlxgo_run_reports_on_every_frozen_file(frozen, tmp_path, layout, case):
     """The whole path on real files, on every layout: blocks reading the trials, the events, the
     detections, the pupil and the records. Each trial's start stands in for its go, since the
     synthetic files strobe none."""

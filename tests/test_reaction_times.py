@@ -20,14 +20,14 @@ import pytest
 from matplotlib.text import Text
 from pydantic import ValidationError
 
-from wl_xeval import blocks, preproc, runner, sim
-from wl_xeval.behavior_summary import LABEL_BUDGET
-from wl_xeval.figures import MAGENTA, NAVY, polish_problems
-from wl_xeval.past import Past
-from wl_xeval.reaction_times import PERCENTILE_METHOD, ReactionTimes
-from wl_xeval.report import dump
-from wl_xeval.sim import DETECTION_COLUMNS, GO_CODE, ONSET_CODE, EyeTruth, SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import blocks, preproc, runner, sim
+from wl_xgameover.behavior_summary import LABEL_BUDGET
+from wl_xgameover.figures import MAGENTA, NAVY, polish_problems
+from wl_xgameover.past import Past
+from wl_xgameover.reaction_times import PERCENTILE_METHOD, ReactionTimes
+from wl_xgameover.report import dump
+from wl_xgameover.sim import DETECTION_COLUMNS, GO_CODE, ONSET_CODE, EyeTruth, SimTrial
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
@@ -592,7 +592,7 @@ def test_the_scatter_says_when_there_is_nothing_to_compare():
 
 def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
-            "import wl_xeval.reaction_times as b\nimport wl_xeval.blocks as r\n"
+            "import wl_xgameover.reaction_times as b\nimport wl_xgameover.blocks as r\n"
             "assert r.BLOCKS['reaction_times'] is b.ReactionTimes\n"
             "print(sorted(name for name, module in sys.modules.items()\n"
             "             if module is not None and name.split('.')[0] in ('wl_xsavefile', 'wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")

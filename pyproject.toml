@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wl-xeval"
+name = "wl-xgameover"
 version = "0.0.1"
 description = "Per-task base analyses, run after wl-xsavefile: behavior first, neural later"
 readme = "README.md"
@@ -28,10 +28,10 @@ dev = ["pytest>=8", "coverage>=7.10"]
 test = ["pyyaml>=6", "h5py>=3"]
 
 [project.scripts]
-wlxe = "wl_xeval.cli:main"
+wlxgo = "wl_xgameover.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["wl_xeval*"]
+include = ["wl_xgameover*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

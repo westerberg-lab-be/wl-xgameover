@@ -37,14 +37,14 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, get_args
 
 from pydantic import BaseModel
 
-from wl_xeval.session import is_name
-from wl_xeval.table import Table
+from wl_xgameover.session import is_name
+from wl_xgameover.table import Table
 
 if TYPE_CHECKING:
     import matplotlib.figure
 
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["Need", "NEEDS", "Metric", "Figure", "BlockResult", "Skip", "Block", "BLOCKS", "CATALOGUE_SCHEMA",
            "block_problems", "result_problems", "catalogue"]
@@ -54,7 +54,7 @@ Need = Literal["trials", "events", "eye_events", "pupil", "units", "rf"]
 NEEDS: tuple[str, ...] = get_args(Need)
 
 #: The catalogue's own schema tag, as each report model carries one.
-CATALOGUE_SCHEMA = "wl-xeval/blocks/1"
+CATALOGUE_SCHEMA = "wl-xgameover/blocks/1"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -196,13 +196,13 @@ def catalogue(registry: Mapping[str, type[Block]] | None = None) -> dict:
 
 
 # The registry, filled here, after every name a block module imports from this one is defined.
-from wl_xeval.behavior_summary import BehaviorSummary  # noqa: E402
-from wl_xeval.eye_dynamics import EyeDynamics  # noqa: E402
-from wl_xeval.history import History  # noqa: E402
-from wl_xeval.outcome_grid import OutcomeGrid  # noqa: E402
-from wl_xeval.reaction_times import ReactionTimes  # noqa: E402
-from wl_xeval.session_stats import SessionStats  # noqa: E402
-from wl_xeval.staircase import Staircase  # noqa: E402
+from wl_xgameover.behavior_summary import BehaviorSummary  # noqa: E402
+from wl_xgameover.eye_dynamics import EyeDynamics  # noqa: E402
+from wl_xgameover.history import History  # noqa: E402
+from wl_xgameover.outcome_grid import OutcomeGrid  # noqa: E402
+from wl_xgameover.reaction_times import ReactionTimes  # noqa: E402
+from wl_xgameover.session_stats import SessionStats  # noqa: E402
+from wl_xgameover.staircase import Staircase  # noqa: E402
 
 #: name -> block class. Adding a block is a module and one entry here.
 BLOCKS: Mapping[str, type[Block]] = types.MappingProxyType(

@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from wl_xeval import sim
-from wl_xeval.sim import EyeTruth, SimTrial
+from wl_xgameover import sim
+from wl_xgameover.sim import EyeTruth, SimTrial
 
 
 def _truths() -> list[EyeTruth]:

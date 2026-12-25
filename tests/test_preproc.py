@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from wl_xeval import preproc
+from wl_xgameover import preproc
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
@@ -54,8 +54,8 @@ NAMES = ("wl_xsavefile", *OLD_NAMES)
 
 def test_only_preproc_imports_wl_xsavefile():
     assert preproc.PREPROC == "wl_xsavefile"
-    modules = sorted((ROOT / "wl_xeval").glob("*.py"))
-    assert ROOT / "wl_xeval" / "preproc.py" in modules
+    modules = sorted((ROOT / "wl_xgameover").glob("*.py"))
+    assert ROOT / "wl_xgameover" / "preproc.py" in modules
     for path in modules:
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=str(path))
@@ -344,7 +344,7 @@ def test_a_target_outside_its_array_is_null():
 
 
 def test_a_target_index_the_array_does_not_hold_names_no_place():
-    from wl_xeval.session import array_columns
+    from wl_xgameover.session import array_columns
 
     places = [(10.0, 8.0, True), (130.0, 8.0, True)]
     for target in (-1, 2, None):

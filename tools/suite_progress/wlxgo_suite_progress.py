@@ -1,9 +1,9 @@
 """What a suite had done when `tools/mutate.py` stopped waiting for it (XC-275), which tests
 reached which lines (the map), and which tests a run was asked to keep (a selection).
 
-A pytest plugin, loaded only by `mutate._run_suite` (`-p wlxe_suite_progress`, with this
+A pytest plugin, loaded only by `mutate._run_suite` (`-p wlxgo_suite_progress`, with this
 directory on the child's `PYTHONPATH` and nobody else's, so nothing in `tools/` can shadow
-an import). It appends one JSON line to the file named by `WLXE_SUITE_PROGRESS` for each
+an import). It appends one JSON line to the file named by `WLXGO_SUITE_PROGRESS` for each
 test that starts, each test that fails (in any phase), and each test that finishes.
 
 **Why a file rather than pytest's output.** A mutant whose suite runs past the time
@@ -20,27 +20,27 @@ setup, call and teardown -- are filed under its pytest node id, parametrization
 included: `pytest_runtest_logstart` switches coverage's dynamic context to the id and
 `pytest_runtest_logfinish` switches it back to `""`, where import and collection fall.
 A child Python the test starts is measured too and files its lines under the same id,
-through `WLXE_COV_CONTEXT` (see `_measure_children_by_their_own_context`). `mutate.py`
+through `WLXGO_COV_CONTEXT` (see `_measure_children_by_their_own_context`). `mutate.py`
 then keeps only labels that exactly equal a node id this file recorded starting: any
 other label (`""`, a `|`-joined one from a coverage run nested in another, a child that
 lost its environment) is counted and printed but selects nothing, because nothing on the
 mutant's side could run it as a test.
 
-**A selection (§4.3).** With `WLXE_SUITE_SELECT` naming a JSON list of node ids, only those
+**A selection (§4.3).** With `WLXGO_SUITE_SELECT` naming a JSON list of node ids, only those
 tests are kept after collection; the rest are reported deselected, and one `selected`
 line says how many ids were wanted and how many were found. The ids come by file, never
 argv: one parametrized id reached 65 KB (XC-331).
 
-**Inert without its variables.** With `WLXE_SUITE_PROGRESS` unset nothing is written and
+**Inert without its variables.** With `WLXGO_SUITE_PROGRESS` unset nothing is written and
 nothing is opened; without coverage running no context is switched and no variable set;
-without `WLXE_SUITE_SELECT` nothing is deselected. Loading this anywhere else changes
+without `WLXGO_SUITE_SELECT` nothing is deselected. Loading this anywhere else changes
 nothing.
 """
 
 #: Provenance: copied from wl-xcon's `tools/suite_progress/wlx_suite_progress.py` at its
-#: `origin/main` commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xeval's T4, replacing T0's
+#: `origin/main` commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xgameover's T4, replacing T0's
 #: copy of the stale 293a66e1), changed only where it names wl-xcon: its name and its variables are
-#: `wlxe_suite_progress`, `WLXE_SUITE_PROGRESS`, `WLXE_COV_CONTEXT` and `WLXE_SUITE_SELECT`.
+#: `wlxgo_suite_progress`, `WLXGO_SUITE_PROGRESS`, `WLXGO_COV_CONTEXT` and `WLXGO_SUITE_SELECT`.
 #: The comments' history (XC- items, CI runs, dates) is wl-xcon's, kept as the reasons the code
 #: is as it is. A fix made there is not made here unless it is copied.
 
@@ -53,15 +53,15 @@ import time
 
 #: The environment variable naming the file to append to. `mutate.py` reads the name
 #: from here rather than spelling it twice.
-ENV = "WLXE_SUITE_PROGRESS"
+ENV = "WLXGO_SUITE_PROGRESS"
 
 #: The running test's node id, while coverage measures the suite. `coverage.ini`'s
-#: `context = ${WLXE_COV_CONTEXT-}` reads it, so a child Python started during the test
+#: `context = ${WLXGO_COV_CONTEXT-}` reads it, so a child Python started during the test
 #: files its lines under the test.
-CONTEXT_ENV = "WLXE_COV_CONTEXT"
+CONTEXT_ENV = "WLXGO_COV_CONTEXT"
 
 #: The variable naming a JSON list of the node ids to keep.
-SELECT_ENV = "WLXE_SUITE_SELECT"
+SELECT_ENV = "WLXGO_SUITE_SELECT"
 
 
 def _write(record: dict) -> None:
@@ -90,7 +90,7 @@ def _coverage():
 
 
 def _measure_children_by_their_own_context(cov) -> None:
-    """Make a child Python re-read the rcfile, so it fills in `${WLXE_COV_CONTEXT-}` itself.
+    """Make a child Python re-read the rcfile, so it fills in `${WLXGO_COV_CONTEXT-}` itself.
 
     **This relies on one coverage internal, and `tests/test_mutate.py`'s
     `test_a_map_records_a_test_whose_child_process_reaches_the_function` is its guard.**
@@ -142,7 +142,7 @@ def pytest_runtest_logstart(nodeid, location):
         # `switch_context` flushes what was collected under the previous label first, and
         # joins a non-empty static context as `static|new` (coverage 7.17.4,
         # `collector.py:374-383`, read 2026-11-21) -- which is why `mutate._run_suite`
-        # starts every suite with `WLXE_COV_CONTEXT` removed.
+        # starts every suite with `WLXGO_COV_CONTEXT` removed.
         cov.switch_context(nodeid)
         os.environ[CONTEXT_ENV] = nodeid
 

@@ -51,7 +51,7 @@ from matplotlib.text import Text
 from matplotlib.ticker import Formatter
 from matplotlib.transforms import Bbox
 
-from wl_xeval import session
+from wl_xgameover import session
 
 __all__ = ["NAVY", "MAGENTA", "TEAL", "TEAL_ON_PAPER", "PAPER", "INK", "QUIET", "HAIRLINE", "VIOLET", "SKY", "SLATE",
            "SERIES", "SERIES_ON_PAPER", "FONTS", "DPI", "LABELS", "SETTING_PREFIX", "label", "phrase", "names",
@@ -226,7 +226,7 @@ for _axis in ("xtick", "ytick"):
             f"{_axis}.minor.pad": 2.1}
 
 #: The gid `no_data` gives its note, which is how `polish_problems` knows an axes said it.
-_NO_DATA = "wl_xeval.no_data"
+_NO_DATA = "wl_xgameover.no_data"
 
 #: Overlap and edge tolerance, in pixels: extents touching within this are not a problem.
 _TOLERANCE_PX = 1.0

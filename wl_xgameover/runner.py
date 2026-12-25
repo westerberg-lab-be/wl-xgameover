@@ -29,13 +29,13 @@ The animal's past is read once a task, by `past.read_past` unless the caller pas
 `read_past`, with its demos (which `Past.sessions` and `Past.values` leave out unless asked, so only
 `history`'s `include_demo` sees them), and handed both to the blocks and to the flags.
 
-**`past_from` (`wlxe run --past-from DIR`) reads the past from another tree** than the one written:
+**`past_from` (`wlxgo run --past-from DIR`) reads the past from another tree** than the one written:
 history reads the live tree DIR, and the report is written under `reports_root`, a side
 tree. wl-xsavefile runs one for a request covering only some of a task's runs, which by the PI's
 ruling never enters history or flags (its P3 design, 2026-12-07, §5.3). So:
 - **Nothing is written into DIR, and no lock is taken there.** The past is read as every run reads
   it, without the identifier's lock (folders are replaced by renames); the lock is taken in the side
-  tree alone, while writing. wl-xsavefile's own taking of the lock after `wlxe` exits cannot wait on
+  tree alone, while writing. wl-xsavefile's own taking of the lock after `wlxgo` exits cannot wait on
   this run.
 - DIR must be a folder that exists, and neither it nor `reports_root` may hold the other, so the side
   report can never land in the live tree.
@@ -68,18 +68,18 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from wl_xeval import __version__, blocks
-from wl_xeval.blocks import Block, Figure, Skip, result_problems
-from wl_xeval.declaration import Declaration, DeclarationError, declaration_path, load
-from wl_xeval.expectations import evaluate
-from wl_xeval.flags import flag, watched
-from wl_xeval.library import library_keys
-from wl_xeval.past import Past, ThisSession, read_past as _read_past
-from wl_xeval.report import (MANIFEST, NUMBERS, REPORT, BlockEntry, BlockNumbers, DeclarationRef, ExcludedRun,
+from wl_xgameover import __version__, blocks
+from wl_xgameover.blocks import Block, Figure, Skip, result_problems
+from wl_xgameover.declaration import Declaration, DeclarationError, declaration_path, load
+from wl_xgameover.expectations import evaluate
+from wl_xgameover.flags import flag, watched
+from wl_xgameover.library import library_keys
+from wl_xgameover.past import Past, ThisSession, read_past as _read_past
+from wl_xgameover.report import (MANIFEST, NUMBERS, REPORT, BlockEntry, BlockNumbers, DeclarationRef, ExcludedRun,
                              FigureEntry, FlagResult, Input, ReportManifest, ReportTooLarge, TaskEntry, TaskReport,
-                             WlXeval, bound_problem, dump, locked, merge_manifest, read_manifest, write_manifest,
+                             WlXgameover, bound_problem, dump, locked, merge_manifest, read_manifest, write_manifest,
                              write_tree)
-from wl_xeval.session import Identity, SessionView, TaskSlice
+from wl_xgameover.session import Identity, SessionView, TaskSlice
 
 __all__ = ["Provenance", "NEED_REASONS", "DEMO_NOTE", "UNDATED_NOTE", "SIDE_NOTE", "PAST_NOTES",
            "unmet_needs", "run_block", "run"]
@@ -148,9 +148,9 @@ def _traceback(error: BaseException) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Provenance:
-    """The commits a run read: wl-xeval's own and wl-xtasks', as the job that pulled them passes."""
+    """The commits a run read: wl-xgameover's own and wl-xtasks', as the job that pulled them passes."""
 
-    wl_xeval_commit: str | None = None
+    wl_xgameover_commit: str | None = None
     wl_xtasks_commit: str | None = None
 
 
@@ -234,7 +234,7 @@ def _stat_input(role: str, path: Path, recorded: str, task: str | None, hashed: 
 
 
 def _render_default(figure) -> bytes:
-    from wl_xeval.figures import render_png  # here, not at the top: only a run that draws loads matplotlib
+    from wl_xgameover.figures import render_png  # here, not at the top: only a run that draws loads matplotlib
 
     return render_png(figure)
 
@@ -425,8 +425,8 @@ def run(view: SessionView, *, xtasks_root: Path, reports_root: Path, library: Pa
         raise ValueError(f"the file records no task {task!r}; it records {', '.join(recorded) or 'none'}")
     chosen = recorded if task is None else [task]
     created = now or dt.datetime.now(dt.timezone.utc)
-    xeval = WlXeval(version=__version__, commit=provenance.wl_xeval_commit)
-    stamp = {"run_at": created, "wl_xeval": xeval, "wl_xtasks_commit": provenance.wl_xtasks_commit}
+    xgameover = WlXgameover(version=__version__, commit=provenance.wl_xgameover_commit)
+    stamp = {"run_at": created, "wl_xgameover": xgameover, "wl_xtasks_commit": provenance.wl_xtasks_commit}
     selected = None if runs is None else [int(number) for number in runs]
 
     done: list[_Task] = []
@@ -448,7 +448,7 @@ def run(view: SessionView, *, xtasks_root: Path, reports_root: Path, library: Pa
         session_datetime=identity.session_datetime, rig=identity.rig, montage_id=identity.montage_id,
         activation_id=identity.activation_id, supersedes_activation_id=identity.supersedes_activation_id,
         demo=identity.demo, side=side, source=identity.source, synthetic=list(identity.synthetic),
-        inputs=_file_inputs(view, source_path) + [item for one in done for item in one.inputs], wl_xeval=xeval,
+        inputs=_file_inputs(view, source_path) + [item for one in done for item in one.inputs], wl_xgameover=xgameover,
         wl_xtasks_commit=provenance.wl_xtasks_commit, created_at=created, tasks=[item.row for item in done],
         excluded=excluded, notes=[*view.notes, *view.task_notes()])
     with locked(reports_root, identity.subject, identity.identifier):

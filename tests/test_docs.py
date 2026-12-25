@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from wl_xeval import library
+from wl_xgameover import library
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"

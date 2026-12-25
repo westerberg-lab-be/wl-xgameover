@@ -21,13 +21,13 @@ import pytest
 from matplotlib.text import Text
 from pydantic import ValidationError
 
-from wl_xeval import blocks, preproc, runner, sim
-from wl_xeval.eye_dynamics import BAND_OPACITY, CI_Z, COURSE_BIN_S, EyeDynamics
-from wl_xeval.figures import MAGENTA, NAVY, SERIES_ON_PAPER, polish_problems
-from wl_xeval.past import Past
-from wl_xeval.report import dump
-from wl_xeval.sim import DETECTION_COLUMNS, GO_CODE, TRIAL_START, VALIDITY_COLUMNS, EyeTruth, SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import blocks, preproc, runner, sim
+from wl_xgameover.eye_dynamics import BAND_OPACITY, CI_Z, COURSE_BIN_S, EyeDynamics
+from wl_xgameover.figures import MAGENTA, NAVY, SERIES_ON_PAPER, polish_problems
+from wl_xgameover.past import Past
+from wl_xgameover.report import dump
+from wl_xgameover.sim import DETECTION_COLUMNS, GO_CODE, TRIAL_START, VALIDITY_COLUMNS, EyeTruth, SimTrial
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
@@ -535,7 +535,7 @@ def test_it_runs_through_the_runner_and_writes_strict_json():
 
 def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
-            "import wl_xeval.eye_dynamics as b\nimport wl_xeval.blocks as r\n"
+            "import wl_xgameover.eye_dynamics as b\nimport wl_xgameover.blocks as r\n"
             "assert r.BLOCKS['eye_dynamics'] is b.EyeDynamics\n"
             "print(sorted(name for name, module in sys.modules.items()\n"
             "             if module is not None and name.split('.')[0] in ('wl_xsavefile', 'wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")
@@ -757,7 +757,7 @@ def test_a_narrow_main_sequence_still_reads_in_plain_numbers():
 
 
 def test_log_limits_pad_and_widen_about_the_middle():
-    from wl_xeval.eye_dynamics import log_limits
+    from wl_xgameover.eye_dynamics import log_limits
 
     low, high = log_limits(1.0, 1.0)
     assert (high / low, low * high) == (pytest.approx(6.0), pytest.approx(1.0))

@@ -1,5 +1,7 @@
 # Asks of wl-xtasks
 
+wl-xeval is wl-xgameover since 2026-12-25, its command `wlxe` now `wlxgo`; each ask below keeps the names of its date.
+
 wl-xeval's asks of wl-xtasks, written here in the requesting repository for wl-xtasks to accept, amend or refuse,
 following the lab's `pending-wl-*-amendments.md` convention. They come from wl-xeval's design
 ([`superpowers/specs/2026-12-06-base-analyses-design.md`](superpowers/specs/2026-12-06-base-analyses-design.md),

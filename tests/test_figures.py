@@ -23,8 +23,8 @@ from matplotlib.layout_engine import ConstrainedLayoutEngine
 from matplotlib.text import Text
 from matplotlib.ticker import MultipleLocator
 
-from wl_xeval import figures
-from wl_xeval.figures import (HAIRLINE, INK, MAGENTA, NAVY, PAPER, QUIET, SERIES, SERIES_ON_PAPER, TEAL,
+from wl_xgameover import figures
+from wl_xgameover.figures import (HAIRLINE, INK, MAGENTA, NAVY, PAPER, QUIET, SERIES, SERIES_ON_PAPER, TEAL,
                               TEAL_ON_PAPER, ecdf, new_figure, no_data, polish_problems, render_png)
 
 
@@ -483,7 +483,7 @@ def test_no_metric_is_labeled_with_its_name_s_unit_or_abbreviation():
     """A metric named with its unit (`median_rt_s`) is shown by its words alone: the history's
     panels add the unit from the numbers, and "Median rt s" is a name as written, which a figure
     never shows (the coordinator's ruling of 2026-12-06)."""
-    from wl_xeval import blocks
+    from wl_xgameover import blocks
 
     written = {"s", "hz", "deg", "ml", "ms", "rt", "min"}
     shown = {f"{block.name}.{metric}": figures.label(metric) for block in blocks.BLOCKS.values()

@@ -9,8 +9,8 @@ Inherited from wl-xcon at T0 (2026-12-06), where each cost something first.
 The tests read wl-xsavefile, wl-xtasks and wl-xcon from checkouts (`tests/conftest.py`). A missing
 checkout skips the tests that need it, and a skipped contract test passes a build that checked
 nothing: wl-xcon's codec round-trip skipped for five days with three encoder mutations surviving
-(its `tests/conftest.py`, 2026-09-05). CI sets `WLXE_REQUIRE_XSAVEFILE`, `WLXE_REQUIRE_XTASKS` and
-`WLXE_REQUIRE_XCON` to `1`, which turns each skip into a failure. Keep them set in every job that
+(its `tests/conftest.py`, 2026-09-05). CI sets `WLXGO_REQUIRE_XSAVEFILE`, `WLXGO_REQUIRE_XTASKS` and
+`WLXGO_REQUIRE_XCON` to `1`, which turns each skip into a failure. Keep them set in every job that
 runs the suite, the mutation jobs included: a sweep's baseline with the contract tests skipped
 proves less than it appears to.
 
@@ -41,7 +41,7 @@ specifying against it.
 `tests/conftest.py` takes `../wl-xsavefile` first, whatever it has checked out. On 2026-12-06 (T2)
 the laptop's `../wl-preproc` (as it was then named) was on a feature branch (`feat/auto-reclaim`,
 `df87f9c`), not the commit `wl.yaml` pinned (`aa743b5`), and the suite went green on it: a pass
-there says nothing about the pin. Point `WLXE_XSAVEFILE` at a checkout of the pin (a worktree of it,
+there says nothing about the pin. Point `WLXGO_XSAVEFILE` at a checkout of the pin (a worktree of it,
 or `git archive` of it) when the result matters; CI checks out the pin itself. wl-xsavefile's
 readers import `wl_sync`, so the local `.venv` needs wl-sync at the commit wl-xsavefile's
 `pyproject.toml` pins, as CI installs it.
@@ -72,7 +72,7 @@ value is wl-style's own discrepancy, not a second ink (T5, 2026-12-06).
 
 ## P9. A block module and `blocks` import each other
 
-A block module imports `Metric`, `Figure` and `BlockResult` from `wl_xeval.blocks`, and `blocks`
+A block module imports `Metric`, `Figure` and `BlockResult` from `wl_xgameover.blocks`, and `blocks`
 imports each block module at its end to fill `BLOCKS`. Read `blocks` first and the circle closes;
 read a block module first and `blocks` meets it half-defined and fails with an `ImportError`. So the
 package's `__init__` imports `blocks` before anything else can be read, and

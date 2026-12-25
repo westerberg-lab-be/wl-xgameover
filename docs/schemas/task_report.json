@@ -355,8 +355,8 @@
       "type": "array"
     },
     "schema": {
-      "const": "wl-xeval/task_report/1",
-      "default": "wl-xeval/task_report/1",
+      "const": "wl-xgameover/task_report/1",
+      "default": "wl-xgameover/task_report/1",
       "title": "Schema",
       "type": "string"
     },

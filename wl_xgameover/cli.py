@@ -1,11 +1,11 @@
-"""`wlxe`: run a file's analyses, check declarations, export the schemas, list the blocks.
+"""`wlxgo`: run a file's analyses, check declarations, export the schemas, list the blocks.
 
-    wlxe run --nwb PATH --xtasks DIR --reports DIR [--library BIB] [--runs 1,3] [--task NAME]
+    wlxgo run --nwb PATH --xtasks DIR --reports DIR [--library BIB] [--runs 1,3] [--task NAME]
              [--commit SHA] [--xtasks-commit SHA] [--past-from DIR]
-    wlxe rerun --nwb PATH... (the same options but --past-from)
-    wlxe check DECLARATION... [--library BIB]
-    wlxe schemas export DIR
-    wlxe blocks
+    wlxgo rerun --nwb PATH... (the same options but --past-from)
+    wlxgo check DECLARATION... [--library BIB]
+    wlxgo schemas export DIR
+    wlxgo blocks
 
 `--task` analyzes one task of the file and replaces only that task's folder (wl.works' ask 1).
 
@@ -17,12 +17,12 @@ rest). wl-xsavefile runs one for
 a request covering only some of a task's runs, which by the PI's ruling never enters history or flags.
 
 **What wl-xsavefile's behaviour job relies on** (its P3; `tests/test_xsavefile_contract.py` pins
-each): exit 5 for a file its reader refuses and for nothing else, with the line `wlxe run: the reader
+each): exit 5 for a file its reader refuses and for nothing else, with the line `wlxgo run: the reader
 refused <file>: <the error's own message>` on stderr; `--commit`, `--xtasks-commit` and
 `--library`; `x-max-bytes` in the exported schemas; `manifest.json`'s per-task status rows; and the
 identifier's lock (`report.locked`). Changing any of them is an ask of wl-xsavefile.
 
-**`wlxe rerun` re-runs files under the current declarations** (the spec's call 5, the plan's Task
+**`wlxgo rerun` re-runs files under the current declarations** (the spec's call 5, the plan's Task
 12): one `run` a file, **oldest first** by `session_datetime` (an undated file last, files of one
 date in the order given), because flags and `history` read the reports dated before each (wl.works'
 W1). Each file's date is read alone first, so no two files are held at once. A file that is refused
@@ -46,9 +46,9 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from wl_xeval import preproc, report, runner
-from wl_xeval.declaration import DeclarationError, load
-from wl_xeval.library import library_keys
+from wl_xgameover import preproc, report, runner
+from wl_xgameover.declaration import DeclarationError, load
+from wl_xgameover.library import library_keys
 
 __all__ = ["main"]
 
@@ -65,7 +65,7 @@ def _runs(text: str) -> list[int]:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="wlxe", description="wl-xeval: each task's base analyses.")
+    parser = argparse.ArgumentParser(prog="wlxgo", description="wl-xgameover: each task's base analyses.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     run = commands.add_parser("run", help="analyze one canonical NWB file into the report tree")
@@ -79,7 +79,7 @@ def _parser() -> argparse.ArgumentParser:
                              help="wl-xcon's library.bib; without it no citation key is checked")
         command.add_argument("--runs", type=_runs, help="the run numbers to analyze, such as 1,3")
         command.add_argument("--task", help="analyze this task alone, replacing only its folder")
-        command.add_argument("--commit", help="wl-xeval's commit, recorded in the manifest")
+        command.add_argument("--commit", help="wl-xgameover's commit, recorded in the manifest")
         command.add_argument("--xtasks-commit", help="wl-xtasks' commit, recorded in the manifest")
     run.add_argument("--past-from", type=Path, metavar="DIR",
                      help="read history's past from the live tree DIR, writing a side report, which raises no flags, "
@@ -105,7 +105,7 @@ REFUSED = 5
 def _say_refused(command: str, path: Path, refused: preproc.ReadRefused) -> None:
     """The refusal as one line, which wl-xsavefile's behaviour job matches word for word."""
     message = " ".join(str(refused).split())
-    print(f"wlxe {command}: the reader refused {path}: {message}", file=sys.stderr)
+    print(f"wlxgo {command}: the reader refused {path}: {message}", file=sys.stderr)
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -118,7 +118,7 @@ def _run(args: argparse.Namespace) -> int:
         _say_refused("run", args.nwb, refused)
         return REFUSED
     except Exception:
-        print("wlxe run: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
+        print("wlxgo run: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
         return 1
     print(folder)
     return 0
@@ -135,7 +135,7 @@ def _rerun(args: argparse.Namespace) -> int:
             refusals += 1
             continue
         except Exception:
-            print(f"wlxe rerun: {path} cannot be read:\n" + traceback.format_exc(), file=sys.stderr)
+            print(f"wlxgo rerun: {path} cannot be read:\n" + traceback.format_exc(), file=sys.stderr)
             failed += 1
             continue
         dated.append((when is None, when, order, path))
@@ -143,7 +143,7 @@ def _rerun(args: argparse.Namespace) -> int:
         try:
             view = preproc.open_nwb(path)
             if args.task is not None and args.task not in view.tasks():
-                print(f"wlxe rerun: {path} records no task {args.task!r}, so it is passed over", file=sys.stderr)
+                print(f"wlxgo rerun: {path} records no task {args.task!r}, so it is passed over", file=sys.stderr)
                 continue
             folder = runner.run(view, xtasks_root=args.xtasks, reports_root=args.reports, library=args.library,
                                 runs=args.runs, task=args.task, source_path=path,
@@ -153,7 +153,7 @@ def _rerun(args: argparse.Namespace) -> int:
             refusals += 1
             continue
         except Exception:
-            print(f"wlxe rerun: {path}: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
+            print(f"wlxgo rerun: {path}: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
             failed += 1
             continue
         print(folder)
@@ -163,7 +163,7 @@ def _rerun(args: argparse.Namespace) -> int:
 def _check(args: argparse.Namespace) -> int:
     keys = None if args.library is None else library_keys(args.library)
     if keys is None:
-        print("wlxe check: no --library, so citation keys are not checked", file=sys.stderr)
+        print("wlxgo check: no --library, so citation keys are not checked", file=sys.stderr)
     refused = unreadable = 0
     for path in args.declarations:
         try:
@@ -194,7 +194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for path in report.export_schemas(args.directory):
             print(path)
         return 0
-    from wl_xeval.blocks import catalogue
+    from wl_xgameover.blocks import catalogue
 
     print(json.dumps(catalogue(), indent=2, sort_keys=True))
     return 0

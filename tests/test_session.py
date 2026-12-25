@@ -9,10 +9,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from wl_xeval import preproc, sim
-from wl_xeval.sim import SimTrial
-from wl_xeval.session import SETTING_PREFIX, Exclusion, Identity, SessionView, key_column, split_settings, task_name
-from wl_xeval.table import Table
+from wl_xgameover import preproc, sim
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.session import SETTING_PREFIX, Exclusion, Identity, SessionView, key_column, split_settings, task_name
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 

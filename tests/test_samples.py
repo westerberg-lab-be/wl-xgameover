@@ -3,7 +3,7 @@
 They are written by `tools/sample_reports.py`, never by hand. Each test here reads them: they are
 current (the tool writes them again, the same), they are what the published schemas say, between
 them they show every status a block, an expectation and a comparison can end in, and they carry
-no host's folder and no one's name (wl-xeval is public).
+no host's folder and no one's name (wl-xgameover is public).
 
 **Current, file by file.** Every JSON and text file is compared byte for byte. A figure is compared
 by its pixels, which is what wl.works shows: the PNG's compressed bytes are Pillow's and zlib's,
@@ -24,8 +24,8 @@ import pytest
 from matplotlib import image
 from test_fixtures import leaks, names
 
-from wl_xeval.declaration import load
-from wl_xeval.report import BlockNumbers, ReportManifest, TaskReport
+from wl_xgameover.declaration import load
+from wl_xgameover.report import BlockNumbers, ReportManifest, TaskReport
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "docs" / "fixtures" / "reports"

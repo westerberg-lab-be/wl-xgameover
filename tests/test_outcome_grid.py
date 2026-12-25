@@ -15,12 +15,12 @@ import pytest
 from matplotlib.text import Text
 from pydantic import ValidationError
 
-from wl_xeval import behavior_summary, blocks, declaration, preproc, runner, sim
-from wl_xeval.figures import INK, PAPER, polish_problems
-from wl_xeval.outcome_grid import OutcomeGrid
-from wl_xeval.past import Past
-from wl_xeval.report import dump
-from wl_xeval.sim import SimTrial
+from wl_xgameover import behavior_summary, blocks, declaration, preproc, runner, sim
+from wl_xgameover.figures import INK, PAPER, polish_problems
+from wl_xgameover.outcome_grid import OutcomeGrid
+from wl_xgameover.past import Past
+from wl_xgameover.report import dump
+from wl_xgameover.sim import SimTrial
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"

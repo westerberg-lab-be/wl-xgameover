@@ -1,6 +1,7 @@
 # Asks of wl.works
 
 Dated records: wl-preproc below is wl-xsavefile today (wl-xpreproc from 2026-12-06 to 2026-12-24).
+wl-xeval is wl-xgameover since 2026-12-25, its command `wlxe` now `wlxgo`.
 
 wl-xeval's asks of wl.works, written here in the requesting repository for wl.works to accept, amend or refuse,
 following the lab's `pending-wl-*-amendments.md` convention. They come from wl-xeval's design

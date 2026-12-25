@@ -1,6 +1,6 @@
 """The session model: one file's data, whatever its source, and one task's slice of it.
 
-`SessionView` is wl-xeval's own plain-data model of a file (the plan's "The session model"). The
+`SessionView` is wl-xgameover's own plain-data model of a file (the plan's "The session model"). The
 column names are wl-xsavefile's own, from `nwb/intervals.py`, `nwb/trial_record.py`,
 `nwb/run_record.py` and `nwb/eye_events.py` at `aa743b5`; `preproc.py` maps its readers' names
 onto them. Plain frozen dataclasses over `Table`s, not pydantic models: the model holds numpy
@@ -32,7 +32,7 @@ from pathlib import PurePosixPath
 
 import numpy as np
 
-from wl_xeval.table import Table, plain
+from wl_xgameover.table import Table, plain
 
 #: wl-xcon's one name rule for paradigms, tasks and configs (`wl_xcon/task.py::NAME_RULE`,
 #: `NAME_MIN`, `NAME_MAX` on its `paradigms` branch at `f9be72dd`), read with `fullmatch`.

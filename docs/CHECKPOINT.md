@@ -1,20 +1,20 @@
-# CHECKPOINT — wl-xeval
+# CHECKPOINT — wl-xgameover
 
 Rewritten in place at the end of every session; what moved is in `git log`.
 
 ## Where the build is (2026-12-07)
 
 **Build 1 is done on the branch `build-1`, unmerged: T0 to T14 of the plan, with wl-xonline's XE1
-to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as `wl-xeval`).
+to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as `wl-xgameover`).
 
 - **The design** (the PI's, 2026-12-06): `docs/superpowers/specs/2026-12-06-base-analyses-design.md`.
   **The plan**: `docs/superpowers/plans/2026-12-06-wl-xeval.md`; each task's section says what it
   built, and the modules' docstrings say how. Phase 2 (the neural blocks) is gated: do not start it.
-- **What runs**: `wlxe run | rerun | check | schemas export | blocks` (`wl_xeval/cli.py`). A
+- **What runs**: `wlxgo run | rerun | check | schemas export | blocks` (`wl_xgameover/cli.py`). A
   task's declaration (`tasks/<task>/analysis.toml` in wl-xtasks) picks blocks from `blocks.BLOCKS`:
   `behavior_summary`, `outcome_grid`, `reaction_times`, `staircase`, `session_stats`,
   `eye_dynamics` and `history`. The runner judges the expectations, flags the watched metrics
-  against the animal's past, and writes `<subject>/<identifier>/` (`wl_xeval/report.py`; the
+  against the animal's past, and writes `<subject>/<identifier>/` (`wl_xgameover/report.py`; the
   schemas in `docs/schemas/`). It reads wl-xsavefile's canonical NWB files
   (`preproc.open_nwb`, layouts 1 to 6) and, for tests and samples, rig records
   (`preproc.read_rig_session`); a file the reader refuses is exit 5.
@@ -48,7 +48,7 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
 - **wl-xsavefile**: P1 (the NWB reader) and P2 (test files) are in use; P4 (phase 2) waits on it; P5 is
   answered; P3 (the behaviour job) is accepted, and what it relies on is pinned by
   `tests/test_xsavefile_contract.py` (`docs/pending-wl-xsavefile-amendments.md`). Their ask,
-  `wlxe run --past-from DIR` (a side report reading the live tree's past), is built on `build-1`.
+  `wlxgo run --past-from DIR` (a side report reading the live tree's past), is built on `build-1`.
   To tell them: it exists, `side` in the manifest, a side run's history marks it partial, and a
   side report raises no flags (the PI, 2026-12-07).
 - **wl.works**: W1 to W6 accepted (`docs/pending-wl-works-amendments.md`). To tell it with the

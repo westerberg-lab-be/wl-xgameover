@@ -1,7 +1,8 @@
 # Asks of wl-xsavefile
 
 wl-xsavefile was wl-preproc until 2026-12-06 and wl-xpreproc until 2026-12-24. Each ask below keeps the names of its
-date; its status line says where it stands now.
+date; its status line says where it stands now. wl-xeval is wl-xgameover since 2026-12-25, its command `wlxe` now
+`wlxgo`.
 
 wl-xeval's asks of wl-preproc, written here in the requesting repository for wl-preproc to accept, amend or refuse,
 following the lab's `pending-wl-*-amendments.md` convention. They come from wl-xeval's design

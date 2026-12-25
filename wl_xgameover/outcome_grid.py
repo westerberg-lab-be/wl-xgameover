@@ -17,7 +17,7 @@ as the rig counts it). A cell
 counts each in its `n_<outcome>` and in `n_answered`, and none in its percent correct.
 
 **It needs the trials alone**, so a declaration may run it `online` or `both` (XE1): wl-xonline
-runs it live on the trials seen so far, through `runner.run_block`, and wl-xeval offline. A key
+runs it live on the trials seen so far, through `runner.run_block`, and wl-xgameover offline. A key
 column of whole numbers with gaps (the target place, which a trial without one leaves missing) is
 written in whole numbers, not as floats.
 
@@ -33,14 +33,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from wl_xeval.behavior_summary import (ANSWERED, CORRECT, counts, fraction, group_labels, outcome_order,
+from wl_xgameover.behavior_summary import (ANSWERED, CORRECT, counts, fraction, group_labels, outcome_order,
                                        present_columns)
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.table import Table, natural, plain
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.table import Table, natural, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["OutcomeGrid", "whole_numbers", "key_part", "object_column"]
 
@@ -134,7 +134,7 @@ def _grid(cells: list[dict], kept: tuple[str, ...]) -> Figure:
     fraction correct and holding it and its trials."""
     import matplotlib.colors as mcolors
 
-    from wl_xeval.figures import INK, NAVY, PAPER, SKY, TEAL_ON_PAPER, label, names, new_figure, no_data
+    from wl_xgameover.figures import INK, NAVY, PAPER, SKY, TEAL_ON_PAPER, label, names, new_figure, no_data
 
     across = kept[-1] if len(kept) > 1 else None
     down = kept[:-1] if across else kept
@@ -159,7 +159,7 @@ def _grid(cells: list[dict], kept: tuple[str, ...]) -> Figure:
         shade = np.full((len(rows), len(columns)), np.nan)
         place = {(key, value): (rows.index(key), columns.index(value)) for key in rows for value in columns}
         colormap = mcolors.LinearSegmentedColormap.from_list(
-            "wl_xeval_correct", [SKY, TEAL_ON_PAPER, NAVY]).with_extremes(bad=PAPER)
+            "wl_xgameover_correct", [SKY, TEAL_ON_PAPER, NAVY]).with_extremes(bad=PAPER)
         written = []
         for cell in cells:
             row, column = place[(tuple(cell[name] for name in down), cell[across] if across else None)]

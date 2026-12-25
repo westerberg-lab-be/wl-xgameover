@@ -143,8 +143,8 @@
           "title": "Task",
           "type": "string"
         },
-        "wl_xeval": {
-          "$ref": "#/$defs/WlXeval"
+        "wl_xgameover": {
+          "$ref": "#/$defs/WlXgameover"
         },
         "wl_xtasks_commit": {
           "anyOf": [
@@ -163,12 +163,12 @@
         "task",
         "status",
         "run_at",
-        "wl_xeval"
+        "wl_xgameover"
       ],
       "title": "TaskEntry",
       "type": "object"
     },
-    "WlXeval": {
+    "WlXgameover": {
       "additionalProperties": false,
       "properties": {
         "commit": {
@@ -191,7 +191,7 @@
       "required": [
         "version"
       ],
-      "title": "WlXeval",
+      "title": "WlXgameover",
       "type": "object"
     }
   },
@@ -269,8 +269,8 @@
       "title": "Rig"
     },
     "schema": {
-      "const": "wl-xeval/report_manifest/1",
-      "default": "wl-xeval/report_manifest/1",
+      "const": "wl-xgameover/report_manifest/1",
+      "default": "wl-xgameover/report_manifest/1",
       "title": "Schema",
       "type": "string"
     },
@@ -293,7 +293,7 @@
     },
     "side": {
       "default": false,
-      "description": "A side report: written by `wlxe run --past-from DIR` apart from the live tree DIR, whose reports its history reads. wl-xsavefile writes one for a request covering only some of a task's runs (the PI's ruling, 2026-12-07). A side report raises no flags (its task reports' flags are empty and their flag_notes say \"flags are not raised on a report covering only some runs\"), is never read as any session's past, and is never merged with a live report's manifest.",
+      "description": "A side report: written by `wlxgo run --past-from DIR` apart from the live tree DIR, whose reports its history reads. wl-xsavefile writes one for a request covering only some of a task's runs (the PI's ruling, 2026-12-07). A side report raises no flags (its task reports' flags are empty and their flag_notes say \"flags are not raised on a report covering only some runs\"), is never read as any session's past, and is never merged with a live report's manifest.",
       "title": "Side",
       "type": "boolean"
     },
@@ -337,8 +337,8 @@
       "title": "Tasks",
       "type": "array"
     },
-    "wl_xeval": {
-      "$ref": "#/$defs/WlXeval"
+    "wl_xgameover": {
+      "$ref": "#/$defs/WlXgameover"
     },
     "wl_xtasks_commit": {
       "anyOf": [
@@ -359,7 +359,7 @@
     "session_id",
     "demo",
     "source",
-    "wl_xeval",
+    "wl_xgameover",
     "created_at"
   ],
   "title": "ReportManifest",

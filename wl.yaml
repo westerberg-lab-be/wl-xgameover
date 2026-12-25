@@ -1,16 +1,16 @@
-# wl-xeval, created 2026-12-06 on the PI's "Yes, create it". The per-task base
+# wl-xgameover (wl-xeval until 2026-12-25), created 2026-12-06 on the PI's "Yes, create it". The per-task base
 # analyses: the analysis repository wl-xsavefile's design (§11.4) and wl.works'
 # Plan 18 call `wl-bhveval`. That name stays an alias of wl-xtasks in the
 # registry, where it already resolves; this package is registered under its own.
 schema: 1
-slug: wl-xeval
+slug: wl-xgameover
 class: pipeline
 # `scaffolded` as wl-orchestrator's registry says, which a package's stage follows: `main` still
 # holds the skeleton alone. It moves to `active`, here and in the registry together, when build 1
 # merges (XE-015).
 lifecycle: scaffolded
 visibility: public
-remote: https://github.com/westerberg-lab-be/wl-xeval.git
+remote: https://github.com/westerberg-lab-be/wl-xgameover.git
 
 summary: >-
   Each wl-xtasks task's base analyses, run on a session's canonical NWB file
@@ -61,7 +61,7 @@ requires:
     pinned_at: 8d26465b488ee5b92b21abc799f7d3a5f17ce042
     for: its readers of the rig record and the canonical NWB
     why: >-
-      Its readers are imported in exactly one module (`wl_xeval/preproc.py`)
+      Its readers are imported in exactly one module (`wl_xgameover/preproc.py`)
       and tested against the commit pinned here, which CI checks out; a
       moving reference would let a change in wl-xsavefile turn this package's
       results without anything here changing. Pinned at its main of
@@ -99,7 +99,7 @@ publishes:
       replaced whole and alone. Every number is strict JSON (a missing one is
       null, a count a whole number), each metric carries its unit, and each file's byte bound is
       stated in its schema as x-max-bytes; a file over its bound is refused
-      whole, never cut. Exported from the pydantic models by `wlxe schemas
+      whole, never cut. Exported from the pydantic models by `wlxgo schemas
       export`, kept current by a CI diff. Provisional until wl.works' 18a-2
       reads it.
 
@@ -130,7 +130,7 @@ publishes:
     at: docs/fixtures/reports
     stability: provisional
     what: >-
-      Sample report trees, as wl-xeval writes them, for wl.works to build its
+      Sample report trees, as wl-xgameover writes them, for wl.works to build its
       readers against: the pop-out on two of wl-xcon's reference sessions and
       a fuzzed session read as rig records, six synthetic sessions of one
       animal whose sixth is flagged, and a demo. Between them every status a
@@ -138,19 +138,19 @@ publishes:
       tools/sample_reports.py, never by hand, and held to it by
       tests/test_samples.py; the eye events are synthetic and say so.
 
-  - name: wlxe-run
+  - name: wlxgo-run
     kind: cli
-    at: wl_xeval/cli.py
+    at: wl_xgameover/cli.py
     stability: provisional
     what: >-
-      The `wlxe run` and `wlxe rerun` commands, as another package runs them:
+      The `wlxgo run` and `wlxgo rerun` commands, as another package runs them:
       --nwb, --xtasks (a wl-xtasks checkout), --reports (the reports root),
       --library (wl-xcon's library.bib), --runs, --task, and --commit and
       --xtasks-commit, which are recorded in the manifest. Its exit codes and
       the report tree it writes are the contract. Published so that a package
       that runs the program without importing it, as wl-xsavefile's behaviour
       job does, can declare that it depends on it (as `consumes`), and
-      `wlo dependents wl-xeval` names it. A `requires` edge would close a
+      `wlo dependents wl-xgameover` names it. A `requires` edge would close a
       cycle, since this package already requires wl-xsavefile.
 
 learnings:

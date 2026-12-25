@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RETIRED_NAVIES = ("#050c19", "#0d1b33", "rgb(5, 12, 25)", "rgb(13, 27, 51)")
 
 #: The folders whose text is checked. `.venv` and the neighboring checkouts are not ours.
-CHECKED = ("wl_xeval", "tests", "docs", "tools")
+CHECKED = ("wl_xgameover", "tests", "docs", "tools")
 
 #: Files that name the retired values only to forbid them: this test, and the plan, whose Global
 #: Constraints and Task 0 spell them out. Each by its path, so a new file is never exempt.
@@ -34,13 +34,13 @@ def _text_files():
 
 
 def test_the_package_imports():
-    import wl_xeval
+    import wl_xgameover
 
-    assert wl_xeval.__version__ == "0.0.1"
+    assert wl_xgameover.__version__ == "0.0.1"
 
 
 def test_the_license_is_wl_xcons(library_path):
-    """The same Apache-2.0 text as wl-xcon's, wl-xtasks' and wl-xviz's, byte for byte."""
+    """The same Apache-2.0 text as wl-xcon's, wl-xtasks' and wl-xreplay's, byte for byte."""
     xcon = library_path.parents[2]
     assert (ROOT / "LICENSE").read_bytes() == (xcon / "LICENSE").read_bytes()
 
@@ -56,7 +56,7 @@ def test_no_retired_navy_and_no_color_words():
     ]
     assert found == [], f"retired navies written: {found}"
 
-    words = [(str(path.relative_to(ROOT)), line, value) for path in sorted((ROOT / "wl_xeval").rglob("*.py"))
+    words = [(str(path.relative_to(ROOT)), line, value) for path in sorted((ROOT / "wl_xgameover").rglob("*.py"))
              for line, value in _strings(path) if _not_the_labs_color(value)]
     assert words == [], f'colors not written as the lab\'s hex ("navy" is #000080; write #030711): {words}'
 
@@ -78,7 +78,7 @@ def _not_the_labs_color(value: str) -> bool:
     color that is not one of `figures`' constants."""
     import matplotlib.colors as mcolors
 
-    from wl_xeval import figures
+    from wl_xgameover import figures
 
     lab = {value.upper() for name, value in vars(figures).items()
            if name.isupper() and isinstance(value, str) and value.startswith("#")}
@@ -98,7 +98,7 @@ def test_the_manifest_names_this_package():
     import yaml
 
     manifest = yaml.safe_load((ROOT / "wl.yaml").read_text(encoding="utf-8"))
-    assert manifest["slug"] == "wl-xeval"
+    assert manifest["slug"] == "wl-xgameover"
     assert manifest["lifecycle"] == "scaffolded"
     assert manifest["visibility"] == "public"
     assert manifest["class"] == "pipeline"

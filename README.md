@@ -1,4 +1,4 @@
-# wl-xeval
+# wl-xgameover
 
 Each wl-xtasks task's base analyses, run on a session once wl-xsavefile has written its canonical
 NWB file. Shared analysis blocks, which a task picks and declares beside its own code with the
@@ -20,9 +20,9 @@ python3.13 -m venv .venv
 ```
 
 The tests read three neighboring checkouts: `wl-xsavefile`, `wl-xtasks` and `wl-xcon`, beside this
-repository or inside it, or wherever `WLXE_XSAVEFILE`, `WLXE_XTASKS` and `WLXE_XCON` point. A missing
-one skips the tests that need it, unless `WLXE_REQUIRE_XSAVEFILE`, `WLXE_REQUIRE_XTASKS` or
-`WLXE_REQUIRE_XCON` is `1`, as CI sets them.
+repository or inside it, or wherever `WLXGO_XSAVEFILE`, `WLXGO_XTASKS` and `WLXGO_XCON` point. A missing
+one skips the tests that need it, unless `WLXGO_REQUIRE_XSAVEFILE`, `WLXGO_REQUIRE_XTASKS` or
+`WLXGO_REQUIRE_XCON` is `1`, as CI sets them.
 
 Conventions for working here, human or AI, are in `CLAUDE.md`.
 

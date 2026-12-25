@@ -35,8 +35,8 @@
       "type": "array"
     },
     "schema": {
-      "const": "wl-xeval/block_numbers/1",
-      "default": "wl-xeval/block_numbers/1",
+      "const": "wl-xgameover/block_numbers/1",
+      "default": "wl-xgameover/block_numbers/1",
       "title": "Schema",
       "type": "string"
     },

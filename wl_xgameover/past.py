@@ -24,7 +24,7 @@ group is `flags.py`'s to refuse until the past carries area.
   `<name>.old-<pid>` beside a folder for a moment, and the identifier's lock is
   `.<identifier>.lock`, a file. Only `<identifier>/` folders and their `<task>/` are read.
 - **A side report is never read as past**, with a note (`ReportManifest.side`: one written by
-  `wlxe run --past-from DIR`, apart from the live tree DIR; wl-xsavefile writes one for a request
+  `wlxgo run --past-from DIR`, apart from the live tree DIR; wl-xsavefile writes one for a request
   covering only some of a task's runs, which by the PI's ruling never enters history or flags). A
   side tree is a tree of its own, so a live tree holds none; the note says one was found.
 - **Nothing is written, and no lock taken**, in the tree read: it may be another run's `--past-from`
@@ -52,7 +52,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from wl_xeval.report import (MANIFEST, REPORT, BlockNumbers, Input, ReportManifest, TaskReport, _component,
+from wl_xgameover.report import (MANIFEST, REPORT, BlockNumbers, Input, ReportManifest, TaskReport, _component,
                              _relative)
 
 __all__ = ["PastSession", "ThisSession", "Past", "read_past", "NOTE_CHARS"]
@@ -84,7 +84,7 @@ class PastSession:
 class ThisSession:
     """This session, as far as its run has gone, for a block that reads it (`history`): the
     version of the declaration it runs under, the numbers of the task's other blocks, and whether
-    its report is a side report (`wlxe run --past-from`, `ReportManifest.side`), which no later
+    its report is a side report (`wlxgo run --past-from`, `ReportManifest.side`), which no later
     session's past will hold. The runner hands a block that `runs_last` every other block's numbers
     that were written; every other block, none."""
 

@@ -1,6 +1,6 @@
 """The pop-out's own declaration, `tasks/popout_search/analysis.toml` in wl-xtasks (the plan's Task 13).
 
-Read from the wl-xtasks checkout the conftest finds (`WLXE_XTASKS`), never from a copy here: the test
+Read from the wl-xtasks checkout the conftest finds (`WLXGO_XTASKS`), never from a copy here: the test
 holds the file the lab will use. It loads with the library's citation check, names the blocks and
 the live panels the PI chose (2026-12-06), gives each expectation the basis the PI approved, and
 runs on the three reference sessions without a block failing. The sessions are a few trials long
@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from wl_xeval import preproc, runner
-from wl_xeval.declaration import declaration_path, load, parse_basis
-from wl_xeval.library import library_keys
-from wl_xeval.report import TaskReport
+from wl_xgameover import preproc, runner
+from wl_xgameover.declaration import declaration_path, load, parse_basis
+from wl_xgameover.library import library_keys
+from wl_xgameover.report import TaskReport
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 SESSIONS = {

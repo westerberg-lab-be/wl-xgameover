@@ -23,14 +23,14 @@ from matplotlib.text import Text
 from matplotlib.ticker import MaxNLocator
 from pydantic import ValidationError
 
-from wl_xeval import blocks, preproc, runner, sim
-from wl_xeval.figures import MAGENTA, NAVY, polish_problems
-from wl_xeval.past import Past, PastSession
-from wl_xeval.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXeval, dump
-from wl_xeval.sim import SimTrial
-from wl_xeval.behavior_summary import ANSWERED, CORRECT
-from wl_xeval.staircase import Hardest, Staircase, at_hardest, reversal_points, reversals, settled
-from wl_xeval.table import Table
+from wl_xgameover import blocks, preproc, runner, sim
+from wl_xgameover.figures import MAGENTA, NAVY, polish_problems
+from wl_xgameover.past import Past, PastSession
+from wl_xgameover.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXgameover, dump
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.behavior_summary import ANSWERED, CORRECT
+from wl_xgameover.staircase import Hardest, Staircase, at_hardest, reversal_points, reversals, settled
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
@@ -248,7 +248,7 @@ def _past(*stages, version=Staircase.version, block="staircase"):
     for day, stage in enumerate(stages):
         when = WHEN - dt.timedelta(days=len(stages) - day)
         manifest = ReportManifest(identifier=f"past{day}", subject="sim", session_id="s", session_datetime=when,
-                                  demo=False, source="sim", wl_xeval=WlXeval(version="0.0.1"), created_at=when)
+                                  demo=False, source="sim", wl_xgameover=WlXgameover(version="0.0.1"), created_at=when)
         report = TaskReport(task="sim_task", task_hashes=[], runs=[1], blocks=[],
                             declaration=DeclarationRef(path="tasks/sim_task/analysis.toml", version="v"))
         numbers = BlockNumbers(block=block, block_version=version, metrics={"stage_reached": stage},
@@ -452,7 +452,7 @@ def test_reports_through_the_runner_and_reads_the_last_report(tmp_path):
 
 
 def test_importing_the_block_loads_no_matplotlib():
-    code = "import sys; import wl_xeval.staircase; print('matplotlib' in sys.modules)"
+    code = "import sys; import wl_xgameover.staircase; print('matplotlib' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip() == "False"
 

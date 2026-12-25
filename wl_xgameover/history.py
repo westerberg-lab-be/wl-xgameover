@@ -12,7 +12,7 @@ views aggregate the `series` table (its ask W3); this block gives them each sess
 report's; this session's is its own block's, run before this one (`runs_last`: the runner runs
 this block after the task's others and hands it their numbers as `past.this_session`). **A value
 given at another version of its block is left out**, with a note, as flags leave it out: a version
-is raised when a metric's meaning changes, so the two do not share an axis. `wlxe rerun` re-runs
+is raised when a metric's meaning changes, so the two do not share an axis. `wlxgo rerun` re-runs
 those sessions under the current code. The version shown is this session's block's, else the
 latest among the earlier sessions.
 
@@ -35,7 +35,7 @@ session whose id names no day is placed on its UTC date, and a note says so.
 **Demos are left out** of the earlier sessions unless `include_demo` (the plan's Review Focus 2).
 This session is always shown, a demo or not, and a note says when it is one.
 
-**A side report's history** (`wlxe run --past-from DIR`, `past.this_session.side`) is the live
+**A side report's history** (`wlxgo run --past-from DIR`, `past.this_session.side`) is the live
 tree's past, read from DIR, then this session **marked partial**: `True` in the `series` table's
 `partial` column (every other row `False`), drawn as an open magenta ring, keyed "This session
 (partial)", and a note naming the runs it covers and those left out. wl-xsavefile writes a side
@@ -65,14 +65,14 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.session import is_name
-from wl_xeval.table import Table, plain
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.session import is_name
+from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past, PastSession
-    from wl_xeval.report import BlockNumbers
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past, PastSession
+    from wl_xgameover.report import BlockNumbers
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["History", "KINDS", "KIND_LABELS", "MAX_SERIES", "STAIRCASE"]
 
@@ -234,7 +234,7 @@ class History:
             if count:
                 block = key.partition(".")[0]
                 notes.append(f"{key}: {_plural(count, 'earlier session')} gave it at another version of {block}, so "
-                             f"{'it shows' if count == 1 else 'they show'} no value there (wlxe rerun re-runs "
+                             f"{'it shows' if count == 1 else 'they show'} no value there (wlxgo rerun re-runs "
                              f"{'it' if count == 1 else 'them'})")
         notes += [f"{key}: this session's {key.partition('.')[0]} gave no numbers" for key in settings.series
                   if key.partition(".")[0] not in this.numbers]
@@ -500,7 +500,7 @@ def _title(key: str, series: Sequence[str], units: Mapping[str, str], shown: Map
     """A panel's title: the metric's plain label, its block's when two series share the metric's
     name, and its unit. **A metric in its setting's unit names that setting and the setting's own
     unit** (`_shown`), and none where neither is known: never the catalogue's placeholder."""
-    from wl_xeval.figures import label, phrase
+    from wl_xgameover.figures import label, phrase
 
     block, _, metric = key.partition(".")
     shared = sum(1 for other in series if other.partition(".")[2] == metric) > 1
@@ -610,7 +610,7 @@ def _figure(rows: Sequence[_Row], series: Sequence[str], units: Mapping[str, str
     from matplotlib.patches import Patch
     from matplotlib.ticker import MaxNLocator
 
-    from wl_xeval.figures import HAIRLINE, MAGENTA, NAVY, day_axis, new_figure, no_data
+    from wl_xgameover.figures import HAIRLINE, MAGENTA, NAVY, day_axis, new_figure, no_data
 
     title = "History on the task"
     dated = [row for row in rows if row.when is not None]
@@ -725,7 +725,7 @@ def _figure(rows: Sequence[_Row], series: Sequence[str], units: Mapping[str, str
 
 
 def _alt(dated: Sequence[_Row], series: Sequence[str], markers: Sequence[dict], this: _Row) -> str:
-    from wl_xeval.figures import phrase
+    from wl_xgameover.figures import phrase
 
     shown = ", ".join(phrase(key.partition(".")[2]) for key in series)
     first, last = _day_text(min(row.x for row in dated)), _day_text(max(row.x for row in dated))

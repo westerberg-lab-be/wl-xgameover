@@ -1,4 +1,4 @@
-"""Write wl-xeval's sample report trees, the ones wl.works builds its readers against (the plan's Task 14).
+"""Write wl-xgameover's sample report trees, the ones wl.works builds its readers against (the plan's Task 14).
 
     python tools/sample_reports.py OUT --preproc DIR --library BIB [--created-at ISO] [--commit SHA]
                                        [--xtasks-commit SHA]
@@ -114,8 +114,8 @@ SHOWS = {
 
 def _hide_lab_fonts() -> None:
     """Hide `HIDDEN_FONTS` from matplotlib before `figures` reads which fonts there are."""
-    if "wl_xeval.figures" in sys.modules:
-        raise RuntimeError("wl_xeval.figures was imported before the lab's fonts were hidden")
+    if "wl_xgameover.figures" in sys.modules:
+        raise RuntimeError("wl_xgameover.figures was imported before the lab's fonts were hidden")
     from matplotlib import font_manager
 
     font_manager.fontManager.ttflist = [face for face in font_manager.fontManager.ttflist
@@ -126,7 +126,7 @@ def _sample_fails():
     """The samples' own block, made to fail in its run, so the samples show a failed block."""
     from pydantic import BaseModel, ConfigDict
 
-    from wl_xeval.blocks import Metric
+    from wl_xgameover.blocks import Metric
 
     class SampleFails:
         name = "sample_fails"
@@ -148,7 +148,7 @@ def _eye_truth(view):
     """Synthetic eye events for a reference session: a saccade to the target on each trial with
     a go, quicker trial by trial; two microsaccades in the half second before the go; and a pupil
     that grows trial by trial. Labeled synthetic in the manifest."""
-    from wl_xeval.sim import EyeTruth
+    from wl_xgameover.sim import EyeTruth
 
     truth = []
     for k, row in enumerate(view.trials.rows()):
@@ -166,7 +166,7 @@ def _sim_eye(view):
     """Synthetic eye events for the sixth synthetic session: a saccade 0.18 to 0.256 s after each
     go (the rig scores 0.2 s), to the right on a correct trial and up on a wrong one; a
     microsaccade before the go on two trials of three; and a pupil that swings trial by trial."""
-    from wl_xeval.sim import EyeTruth
+    from wl_xgameover.sim import EyeTruth
 
     truth = []
     for k, row in enumerate(view.trials.rows()):
@@ -179,7 +179,7 @@ def _sim_eye(view):
 
 def _sim_trials(correct: int):
     """`SIM_TRIALS` trials, `correct` of them correct and the rest wrong, spread evenly."""
-    from wl_xeval.sim import SimTrial
+    from wl_xgameover.sim import SimTrial
 
     wrong = SIM_TRIALS - correct
     trials = []
@@ -226,7 +226,7 @@ def write_samples(out: Path, *, preproc: Path, library: Path, created: dt.dateti
     sys.path.insert(0, str(preproc))
     import matplotlib
 
-    from wl_xeval import blocks, figures, preproc as reader, runner, sim
+    from wl_xgameover import blocks, figures, preproc as reader, runner, sim
 
     assert figures.FONTS[:-1] == HIDDEN_FONTS and figures.FONTS[-1] == SAMPLE_FONT, figures.FONTS
     assert figures._RC["font.family"] == [SAMPLE_FONT], figures._RC["font.family"]
@@ -237,7 +237,7 @@ def write_samples(out: Path, *, preproc: Path, library: Path, created: dt.dateti
     out.mkdir(parents=True, exist_ok=True)
     when = created.timestamp()
     registry = {**blocks.BLOCKS, "sample_fails": _sample_fails()}
-    provenance = runner.Provenance(wl_xeval_commit=commit, wl_xtasks_commit=xtasks_commit)
+    provenance = runner.Provenance(wl_xgameover_commit=commit, wl_xtasks_commit=xtasks_commit)
     written: list[Path] = []
     home = Path.cwd()
     with tempfile.TemporaryDirectory() as staging:
@@ -284,12 +284,12 @@ class _Args:
 
 
 def _parse(argv: list[str] | None) -> _Args:
-    parser = argparse.ArgumentParser(description="Write wl-xeval's sample report trees.")
+    parser = argparse.ArgumentParser(description="Write wl-xgameover's sample report trees.")
     parser.add_argument("out", type=Path, help="an empty or absent folder")
     parser.add_argument("--preproc", type=Path, required=True, help="a wl-xsavefile checkout at wl.yaml's pin")
     parser.add_argument("--library", type=Path, required=True, help="wl-xcon's docs/references/library.bib")
     parser.add_argument("--created-at", default=CREATED_AT, help=f"every report's stamp (default {CREATED_AT})")
-    parser.add_argument("--commit", default=None, help="wl-xeval's commit, recorded (default none)")
+    parser.add_argument("--commit", default=None, help="wl-xgameover's commit, recorded (default none)")
     parser.add_argument("--xtasks-commit", default=None, help="wl-xtasks' commit, recorded (default none)")
     args = parser.parse_args(argv)
     created = dt.datetime.fromisoformat(args.created_at)

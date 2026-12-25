@@ -59,9 +59,9 @@ from types import ModuleType
 
 import numpy as np
 
-from wl_xeval import session
-from wl_xeval.session import EyeView, Identity, SessionView, split_settings
-from wl_xeval.table import Table
+from wl_xgameover import session
+from wl_xgameover.session import EyeView, Identity, SessionView, split_settings
+from wl_xgameover.table import Table
 
 #: wl-xsavefile's import name, written here and nowhere else.
 PREPROC = "wl_xsavefile"

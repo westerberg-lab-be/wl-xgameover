@@ -7,10 +7,10 @@ import datetime as dt
 
 import pytest
 
-from wl_xeval.blocks import Metric
-from wl_xeval.declaration import Expectation
-from wl_xeval.expectations import evaluate
-from wl_xeval.report import BlockEntry, BlockNumbers
+from wl_xgameover.blocks import Metric
+from wl_xgameover.declaration import Expectation
+from wl_xgameover.expectations import evaluate
+from wl_xgameover.report import BlockEntry, BlockNumbers
 
 CATALOGUE = {"test_summary.n_trials": Metric("trials", "every trial", flaggable=False),
              "test_summary.percent_correct": Metric("fraction", "correct over every trial", count="n_trials"),

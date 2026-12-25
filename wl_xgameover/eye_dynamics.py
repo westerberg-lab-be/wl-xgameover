@@ -54,16 +54,16 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from wl_xeval.behavior_summary import group_labels, in_trial_order, present_columns
-from wl_xeval.blocks import BlockResult, Figure, Metric, Skip
-from wl_xeval.outcome_grid import key_part, object_column, whole_numbers
-from wl_xeval.reaction_times import TRACE_EYES, UNSEEN, first_at_or_after
-from wl_xeval.session import is_name
-from wl_xeval.table import Table
+from wl_xgameover.behavior_summary import group_labels, in_trial_order, present_columns
+from wl_xgameover.blocks import BlockResult, Figure, Metric, Skip
+from wl_xgameover.outcome_grid import key_part, object_column, whole_numbers
+from wl_xgameover.reaction_times import TRACE_EYES, UNSEEN, first_at_or_after
+from wl_xgameover.session import is_name
+from wl_xgameover.table import Table
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["EyeDynamics", "Epoch", "EYES", "COURSE_BIN_S", "CI_Z", "BAND_OPACITY", "merged", "overlapping", "log_limits"]
 
@@ -460,7 +460,7 @@ def _shown(label: str) -> str:
 
 
 def _by_title(kept: Sequence[str]) -> str:
-    from wl_xeval.figures import names
+    from wl_xgameover.figures import names
 
     return f"by {names(kept)}" if kept else "all trials"
 
@@ -469,7 +469,7 @@ def _rate_figure(groups: list[tuple[tuple, Table]], labels: Sequence[str], kept:
                  epochs: Mapping[str, Mapping]) -> Figure:
     """One row a group and epoch, top to bottom: each measured trial's own rate as a dot, in the
     epoch's color, and the mean as a short upright line with its 95% interval across it."""
-    from wl_xeval.figures import SERIES_ON_PAPER, new_figure, no_data, phrase
+    from wl_xgameover.figures import SERIES_ON_PAPER, new_figure, no_data, phrase
 
     rows = []
     for (_, members), label in zip(groups, labels, strict=True):
@@ -537,7 +537,7 @@ def _main_sequence(task: TaskSlice, settings: BaseModel) -> Figure:
     task's trials."""
     from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
-    from wl_xeval.figures import MAGENTA, NAVY, new_figure, no_data
+    from wl_xgameover.figures import MAGENTA, NAVY, new_figure, no_data
 
     table = task.session.eye.detections[(settings.detector, settings.trace)]
     start = np.asarray(table["start_s"], dtype=float)
@@ -613,7 +613,7 @@ def _course_figure(task: TaskSlice, settings: BaseModel, groups: list[tuple[tupl
                    kept: tuple[str, ...], epochs: Mapping[str, Mapping], pupil: Mapping) -> Figure:
     """The pupil over time from the first epoch's code, a group's mean as a line and its standard
     error as a band, from the earliest start to the latest stop of the epochs sharing that code."""
-    from wl_xeval.figures import HAIRLINE, SERIES_ON_PAPER, new_figure, no_data, phrase
+    from wl_xgameover.figures import HAIRLINE, SERIES_ON_PAPER, new_figure, no_data, phrase
 
     first = next(iter(epochs.values()))
     code = first["epoch"].align_code

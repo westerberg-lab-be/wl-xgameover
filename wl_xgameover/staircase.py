@@ -23,7 +23,7 @@ staircase, where the animal's hardest work was.
 
 **The settled value is Levitt's estimate** (the decision, in the form of wl-xcon's
 `docs/references/decisions.md`):
-- *Decided:* 2026-12-06, the PI, answering wl-xeval's Task 13: Levitt's estimate, over the median
+- *Decided:* 2026-12-06, the PI, answering wl-xgameover's Task 13: Levitt's estimate, over the median
   of the last stepped trials the plan had, and "not enough reversals" when the staircase has not
   turned often enough.
 - *Where:* `settled` here (`settled_value`, and `per_stage`'s `settled_value`).
@@ -53,7 +53,7 @@ last earlier report that gave one, at this block's version.
 
 **The stage bar is the rig's bar to move up** (`percent_correct_stage_bar`, over
 `n_stage_bar` answers), the decision in the form of wl-xcon's `docs/references/decisions.md`:
-- *Decided:* 2026-12-07, the PI, answering wl-xeval build 1's final review (I1): the pop-out's
+- *Decided:* 2026-12-07, the PI, answering wl-xgameover build 1's final review (I1): the pop-out's
   `stage_bar` expectation (75% of the last 50) counts only the answers given at the current
   stage's hardest step, as the rig does. Until then it read `behavior_summary`'s last 50 answers
   of the whole session, across every stage and step.
@@ -101,14 +101,14 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from wl_xeval.behavior_summary import ANSWERED, CORRECT, fraction, in_trial_order
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.session import SETTING_PREFIX
-from wl_xeval.table import Table, natural, plain
+from wl_xgameover.behavior_summary import ANSWERED, CORRECT, fraction, in_trial_order
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.session import SETTING_PREFIX
+from wl_xgameover.table import Table, natural, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["Staircase", "Hardest", "AT_HARDEST_TOLERANCE", "at_hardest", "reversal_points", "reversals",
            "settled"]
@@ -437,7 +437,7 @@ def _path(staircased: list[_Stage], settings: BaseModel) -> Figure:
     from matplotlib.lines import Line2D
     from matplotlib.ticker import MaxNLocator
 
-    from wl_xeval.figures import MAGENTA, NAVY, QUIET, TEAL_ON_PAPER, label, new_figure, no_data
+    from wl_xgameover.figures import MAGENTA, NAVY, QUIET, TEAL_ON_PAPER, label, new_figure, no_data
 
     if not staircased:
         fig = new_figure(5.6, 2.2)
@@ -511,7 +511,7 @@ def _over_sessions(stages: Sequence[str], past: list[float], reached: int | None
     magenta (the one accent), each stage by its name."""
     from matplotlib.ticker import MaxNLocator
 
-    from wl_xeval.figures import HAIRLINE, MAGENTA, NAVY, new_figure, no_data
+    from wl_xgameover.figures import HAIRLINE, MAGENTA, NAVY, new_figure, no_data
 
     points = len(past) + (reached is not None)
     longest = max(len(stage) for stage in stages)

@@ -3,7 +3,7 @@ name: ci
 # Modeled on wl-xcon's `.github/workflows/ci.yml` (its `main` at 293a66e1, 2026-12-06); its
 # comments record how each step below was found to be needed.
 #
-# **Three neighboring checkouts, inside the workspace.** wl-xeval reads wl-xsavefile's readers, a
+# **Three neighboring checkouts, inside the workspace.** wl-xgameover reads wl-xsavefile's readers, a
 # task's analysis declaration from wl-xtasks, and wl-xcon's citation library. `actions/checkout`
 # resolves `path` against $GITHUB_WORKSPACE and refuses anything escaping it, so each goes into
 # `<repo>/<name>`, where `tests/conftest.py` looks after `../<name>`. All three are public, so the
@@ -16,7 +16,7 @@ name: ci
 # none of wl-xsavefile's own dependencies (its pipeline stack). So wl-sync alone is installed, at the
 # commit wl-xsavefile's own `pyproject.toml` pins, read at run time so the pin follows theirs.
 #
-# **No skips.** `WLXE_REQUIRE_XSAVEFILE`, `WLXE_REQUIRE_XTASKS` and `WLXE_REQUIRE_XCON` turn a
+# **No skips.** `WLXGO_REQUIRE_XSAVEFILE`, `WLXGO_REQUIRE_XTASKS` and `WLXGO_REQUIRE_XCON` turn a
 # missing checkout from a skip into a failure: a contract test that is allowed to not run is not
 # a contract test.
 
@@ -90,25 +90,25 @@ jobs:
           pip install "$req"
       - run: pip install -e ".[dev,test]"
       - name: The exported schemas are current
-        # `wlxe schemas export` writes docs/schemas from the models; wl.works builds against the
+        # `wlxgo schemas export` writes docs/schemas from the models; wl.works builds against the
         # committed files, so a difference, or an exported file never committed, fails the step.
         # Exported with SCHEMA_PYDANTIC, so a pydantic release cannot fail it on its own.
         run: |
           python -m venv "$RUNNER_TEMP/schemas"
           "$RUNNER_TEMP/schemas/bin/pip" install -e . "pydantic==$SCHEMA_PYDANTIC"
-          "$RUNNER_TEMP/schemas/bin/wlxe" schemas export docs/schemas
+          "$RUNNER_TEMP/schemas/bin/wlxgo" schemas export docs/schemas
           git add --intent-to-add docs/schemas
           git diff --exit-code docs/schemas
       - run: pytest -q
         env:
-          WLXE_REQUIRE_XSAVEFILE: "1"
-          WLXE_REQUIRE_XTASKS: "1"
-          WLXE_REQUIRE_XCON: "1"
+          WLXGO_REQUIRE_XSAVEFILE: "1"
+          WLXGO_REQUIRE_XTASKS: "1"
+          WLXGO_REQUIRE_XCON: "1"
 
   mutation:
     # A green suite proves the tests pass; this proves they can fail. Every function of each
     # module this push changed (or whose own test file it changed) is neutered in turn, and the
-    # job fails if any survives. The gate refuses to run at all while a module in `wl_xeval/`
+    # job fails if any survives. The gate refuses to run at all while a module in `wl_xgameover/`
     # is in neither RETURNS nor EXEMPT. Read its output, not its exit code.
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -159,9 +159,9 @@ jobs:
       - run: pip install -e ".[dev,test]"
       - name: Mutation gate (changed modules only)
         env:
-          WLXE_REQUIRE_XSAVEFILE: "1"
-          WLXE_REQUIRE_XTASKS: "1"
-          WLXE_REQUIRE_XCON: "1"
+          WLXGO_REQUIRE_XSAVEFILE: "1"
+          WLXGO_REQUIRE_XTASKS: "1"
+          WLXGO_REQUIRE_XCON: "1"
         # A new branch's first push carries an all-zero `before`, and a force-push one no longer in
         # history; the gate will not guess, so it is handed `origin/main` instead.
         run: |
@@ -224,7 +224,7 @@ jobs:
       - run: pip install -e ".[dev,test]"
       - name: Mutation gate (every module)
         env:
-          WLXE_REQUIRE_XSAVEFILE: "1"
-          WLXE_REQUIRE_XTASKS: "1"
-          WLXE_REQUIRE_XCON: "1"
+          WLXGO_REQUIRE_XSAVEFILE: "1"
+          WLXGO_REQUIRE_XTASKS: "1"
+          WLXGO_REQUIRE_XCON: "1"
         run: python tools/mutation_gate.py --all

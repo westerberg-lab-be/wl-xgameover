@@ -26,13 +26,13 @@ from matplotlib.text import Text
 from matplotlib.ticker import MaxNLocator
 from pydantic import ValidationError
 
-from wl_xeval import blocks, preproc, runner, sim
-from wl_xeval.figures import MAGENTA, NAVY, polish_problems
-from wl_xeval.past import Past
-from wl_xeval.report import dump
-from wl_xeval.session_stats import PAUSE, SETTING_KINDS, SessionStats, acts
-from wl_xeval.sim import SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import blocks, preproc, runner, sim
+from wl_xgameover.figures import MAGENTA, NAVY, polish_problems
+from wl_xgameover.past import Past
+from wl_xgameover.report import dump
+from wl_xgameover.session_stats import PAUSE, SETTING_KINDS, SessionStats, acts
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
@@ -504,7 +504,7 @@ def test_every_number_written_is_plain_json():
 
 
 def test_importing_the_block_loads_no_matplotlib():
-    code = "import sys; import wl_xeval.session_stats; print('matplotlib' in sys.modules)"
+    code = "import sys; import wl_xgameover.session_stats; print('matplotlib' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip() == "False"
 

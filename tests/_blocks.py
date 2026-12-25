@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from wl_xeval.blocks import BlockResult, Figure, Metric, Skip
-from wl_xeval.table import Table
+from wl_xgameover.blocks import BlockResult, Figure, Metric, Skip
+from wl_xgameover.table import Table
 
 
 class _Spy:

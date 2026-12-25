@@ -4,7 +4,7 @@ saccade detection, beside the time the rig scored, and where the two disagree.
 **Offline for everything** (the spec's call 1, the PI's rule): a trial's reaction time is the
 start of the first offline detection, by `detector` on `trace`, that carries one of `labels` and
 is at least `min_amplitude_deg` in size, from the go (`go_code`) to `max_rt_s` after it and
-before the trial ends. A detection that starts before the go is no answer to it. wl-xeval reads
+before the trial ends. A detection that starts before the go is no answer to it. wl-xgameover reads
 the detections and never recomputes them; with none from the declared detector on the declared
 trace, the block skips and names those the file has.
 
@@ -28,7 +28,7 @@ agreement: both say the animal did not answer in the window.
 - `detector`: Engbert-Kliegl, the detector wl-xcon's online saccade detection mirrors (wl-xcon's
   decision EYE-19, the PI's, on [@engbert2003microsaccades]), so the offline and the rig's
   reaction times come from one method; the builder's default.
-- `trace`, `labels`, `min_amplitude_deg` (1 degree, above the microsaccade range wl-xeval's
+- `trace`, `labels`, `min_amplitude_deg` (1 degree, above the microsaccade range wl-xgameover's
   synthetic eye draws), `max_rt_s`, `outcomes`, `disagree_s` and `floor_s`: the builder's
   engineering defaults, not decisions of the PI's and not measurements. A declaration that judges
   an expectation on one of them cites its own basis (the plan's pop-out declaration, T13).
@@ -48,15 +48,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from wl_xeval.behavior_summary import fraction, group_labels, in_trial_order, part_labels, present_columns, value_text
-from wl_xeval.blocks import BlockResult, Figure, Metric, Skip
-from wl_xeval.outcome_grid import key_part, object_column, whole_numbers
-from wl_xeval.session import key_column
-from wl_xeval.table import Table, plain
+from wl_xgameover.behavior_summary import fraction, group_labels, in_trial_order, part_labels, present_columns, value_text
+from wl_xgameover.blocks import BlockResult, Figure, Metric, Skip
+from wl_xgameover.outcome_grid import key_part, object_column, whole_numbers
+from wl_xgameover.session import key_column
+from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["ReactionTimes", "DISAGREEMENTS", "MISSING", "UNSEEN", "TRACE_EYES", "PERCENTILES", "PERCENTILE_METHOD",
            "offline_rt", "first_at_or_after", "slope"]
@@ -344,7 +344,7 @@ def slope(trials: Table, rts: np.ndarray, by: str | None, where: Mapping[str, st
 
 
 def _by_title(kept: Sequence[str]) -> str:
-    from wl_xeval.figures import names
+    from wl_xgameover.figures import names
 
     return f"by {names(kept)}" if kept else "all trials"
 
@@ -353,7 +353,7 @@ def _distributions(groups: list[tuple[tuple, Table]], labels: Sequence[str], kep
                    floor_s: float) -> Figure:
     """One empirical cumulative distribution of the offline reaction times a group, named by its
     label (`group_labels`), and the floor."""
-    from wl_xeval.figures import HAIRLINE, SERIES_ON_PAPER, ecdf, new_figure, no_data
+    from wl_xgameover.figures import HAIRLINE, SERIES_ON_PAPER, ecdf, new_figure, no_data
 
     shown = [(text, np.asarray(rows["offline_rt_s"], dtype=float)) for text, (_, rows) in zip(labels, groups,
                                                                                               strict=True)]
@@ -394,7 +394,7 @@ def _boxes(group_rows: list[dict], kept: tuple[str, ...]) -> Figure:
     from the 25th to the 75th, the line at the median, the whiskers at the 10th and the 90th."""
     from matplotlib.patches import Rectangle
 
-    from wl_xeval.figures import NAVY, PAPER, new_figure, no_data
+    from wl_xgameover.figures import NAVY, PAPER, new_figure, no_data
 
     labels = [f"{row['group_label']} (n = {row['n']})" for row in group_rows]
     # Wide enough for the labels beside the boxes and the two-line axis label under them, at about
@@ -435,7 +435,7 @@ def _offline_vs_rig(per_trial: Table, disagree_s: float, compared: bool) -> Figu
     found a saccade in, counted in the legend."""
     from matplotlib.lines import Line2D
 
-    from wl_xeval.figures import HAIRLINE, MAGENTA, NAVY, new_figure, no_data
+    from wl_xgameover.figures import HAIRLINE, MAGENTA, NAVY, new_figure, no_data
 
     kinds = list(per_trial["disagreement"]) if len(per_trial) else []
     count = {kind: sum(1 for value in kinds if value == kind) for kind in DISAGREEMENTS}

@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 
-from wl_xeval.table import Table, natural
+from wl_xgameover.table import Table, natural
 
 
 def test_rows_are_json_ready():

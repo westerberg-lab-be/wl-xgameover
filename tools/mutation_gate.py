@@ -24,7 +24,7 @@ mutant took in full sweeps' logs (`SWEEP_WEIGHTS`, written by `tools/sweep_weigh
 and the same contiguous order is cut where the weight, not the count, reaches each
 shard's share. Every by-time shard builds its map, whatever its count (`run`).
 
-**A new module cannot silently escape the gate.** Every file in `wl_xeval/`
+**A new module cannot silently escape the gate.** Every file in `wl_xgameover/`
 must appear in `RETURNS` or in `EXEMPT` with a reason, and this script fails if one
 does not. That is the actual hazard here -- `findings.py` was added earlier today and
 was never added to the workflow's hand-maintained module list, so it would have gone
@@ -73,16 +73,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Provenance: copied from wl-xcon's `tools/mutation_gate.py` at its `origin/main`
-#: commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xeval's T4, replacing T0's copy of
-#: the stale 293a66e1), changed only where it names wl-xcon: `PACKAGE` is `wl_xeval`; `RETURNS`
+#: commit 7b70ab8e4f5cb9c4a6b93ec576e93620de5a58c8 (2026-12-06, wl-xgameover's T4, replacing T0's copy of
+#: the stale 293a66e1), changed only where it names wl-xcon: `PACKAGE` is `wl_xgameover`; `RETURNS`
 #: and `EXEMPT` hold this package's modules; `GLOBAL` names this repository's shared files (wl-xcon's
-#: test helpers are gone, `tests/_blocks.py` is here, the progress plugin is `wlxe_suite_progress`);
-#: the docstrings name `wl_xeval/`; temporary names start `wlxe`. `SWEEP_WEIGHTS` still names
-#: wl-xcon's path, which this repository does not hold: `--by-time` refuses until wl-xeval measures
+#: test helpers are gone, `tests/_blocks.py` is here, the progress plugin is `wlxgo_suite_progress`);
+#: the docstrings name `wl_xgameover/`; temporary names start `wlxgo`. `SWEEP_WEIGHTS` still names
+#: wl-xcon's path, which this repository does not hold: `--by-time` refuses until wl-xgameover measures
 #: its own weights (`tools/sweep_weights.py`, not copied).
 #: The comments' history (XC- items, CI runs, dates) is wl-xcon's, kept as the reasons the code
 #: is as it is. A fix made there is not made here unless it is copied.
-PACKAGE = "wl_xeval"
+PACKAGE = "wl_xgameover"
 
 #: Module -> what a neutered body returns, which decides how sharp the answer is.
 #: `[]` for modules whose functions return lists that callers concatenate: it fails
@@ -158,7 +158,7 @@ GLOBAL = (
     "tests/_blocks.py",
     "tools/mutate.py",
     # Loaded into every suite `mutate.py` runs; it decides what a stopped suite read.
-    "tools/suite_progress/wlxe_suite_progress.py",
+    "tools/suite_progress/wlxgo_suite_progress.py",
     # The map's coverage configuration (`mutate.py --build-map`): it decides which tests a
     # mutant runs first, so a change to it changes every module's selected runs.
     "tools/suite_progress/coverage.ini",
@@ -246,7 +246,7 @@ def select(changed: list[str], *, changed_only: bool = False) -> tuple[list[str]
             if stem in RETURNS:
                 chosen.add(stem)
         elif path.startswith("tests/test_") and path.endswith(".py"):
-            # `tests/test_<module>.py` covers `wl_xeval/<module>.py`. A test file with
+            # `tests/test_<module>.py` covers `wl_xgameover/<module>.py`. A test file with
             # no module of that name -- `test_reference_tasks.py` -- selects nothing,
             # and the nightly is what covers the gap that leaves.
             stem = Path(path).stem[len("test_") :]
@@ -267,7 +267,7 @@ def _load_mutate():
     test that can agree with itself while disagreeing with the tool.
     """
     spec = importlib.util.spec_from_file_location(
-        "wlxe_mutate_listing", Path(__file__).resolve().parent / "mutate.py"
+        "wlxgo_mutate_listing", Path(__file__).resolve().parent / "mutate.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -275,7 +275,7 @@ def _load_mutate():
 
 
 def module_functions(module: str) -> list[str]:
-    """What `tools/mutate.py --all wl_xeval/<module>.py` would mutate, in its order.
+    """What `tools/mutate.py --all wl_xgameover/<module>.py` would mutate, in its order.
 
     `mutate._function_names` itself: every `def`, module-level or a method, read
     with `ast` and never a pattern (CLAUDE.md: "a tool that reasons about code asks
@@ -295,7 +295,7 @@ def shard_targets(
 
     Sorted here rather than trusted from the caller, so the order -- and with it
     every shard -- depends only on which modules were selected. `functions`, when
-    given, is used instead of reading `wl_xeval/*.py`, which is what lets a test
+    given, is used instead of reading `wl_xgameover/*.py`, which is what lets a test
     prove the chunking without depending on the package's current shape.
     """
     if functions is None:
@@ -478,7 +478,7 @@ def run(plan: list[tuple[str, list[str] | None]], *, map_from: int = MAP_FROM) -
     print(f"\n{_way(count, map_from=map_from)}", flush=True)
     if count < map_from:
         return _sweep(plan, None)
-    scratch = tempfile.mkdtemp(prefix="wlxe-mutation-map-")
+    scratch = tempfile.mkdtemp(prefix="wlxgo-mutation-map-")
     try:
         return _sweep(plan, str(Path(scratch) / "map.json"))
     finally:

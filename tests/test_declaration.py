@@ -7,7 +7,7 @@ temporary wl-xtasks root before it is loaded, as wl-xtasks holds it.
 
 wl-xonline's asks are built here: XE1, `BlockUse.when` (online, offline or both; a live block needs
 trials only), and XE6, `library_keys=None` skipping the citation check and nothing else
-(wl-xonline's `docs/pending-wl-xeval-amendments.md`).
+(wl-xonline's `docs/pending-wl-xgameover-amendments.md`).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from wl_xeval import declaration as d
+from wl_xgameover import declaration as d
 
 FIXTURES = Path(__file__).parent / "fixtures" / "declarations"
 LIBRARY = frozenset({"levitt1971transformed", "another2000key"})
@@ -142,8 +142,8 @@ def test_full_loads(tmp_path):
 
 
 def test_full_cites_a_key_in_the_lab_library(tmp_path, library_path):
-    """The fixture's citation is a real key of wl-xcon's library, read as `wlxe check` will."""
-    from wl_xeval import library
+    """The fixture's citation is a real key of wl-xcon's library, read as `wlxgo check` will."""
+    from wl_xgameover import library
 
     loaded = d.load(place(tmp_path, text_of("full")), library_keys=library.library_keys(library_path),
                     registry=REGISTRY)
@@ -356,7 +356,7 @@ def test_the_library_argument_is_said_every_time(tmp_path):
 def test_without_a_registry_the_blocks_module_is_read(tmp_path, monkeypatch):
     """`registry=None` means `blocks.BLOCKS`, read when the check runs: the real blocks, so the stubs
     are unknown; with the stubs registered there, the declaration passes."""
-    from wl_xeval import blocks
+    from wl_xgameover import blocks
 
     declaration = load(tmp_path, FULL).declaration
     known = "behavior_summary, eye_dynamics, history, outcome_grid, reaction_times, session_stats, staircase"

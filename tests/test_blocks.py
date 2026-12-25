@@ -11,11 +11,11 @@ import pytest
 from _blocks import REGISTRY, Extra, Missing, Summary, reset
 from pydantic import BaseModel
 
-from wl_xeval import blocks, runner, sim
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.past import Past
-from wl_xeval.sim import SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import blocks, runner, sim
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.past import Past
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.table import Table
 
 
 def _slice():
@@ -25,7 +25,7 @@ def _slice():
 
 def test_the_catalogue_describes_each_block():
     catalogue = blocks.catalogue({"test_summary": Summary})
-    assert catalogue["schema"] == "wl-xeval/blocks/1"
+    assert catalogue["schema"] == "wl-xgameover/blocks/1"
     (entry,) = catalogue["blocks"]
     assert entry["name"] == "test_summary"
     assert entry["version"] == 2
@@ -135,11 +135,11 @@ def test_the_public_pieces_import_without_wl_xsavefile():
     session model, the declaration, the blocks, the past, the report and the runner all import, and
     neither wl-xsavefile nor matplotlib is loaded."""
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
-            "import wl_xeval.table, wl_xeval.session, wl_xeval.declaration, wl_xeval.blocks, wl_xeval.past, "
-            "wl_xeval.report, wl_xeval.runner\n"
-            "from wl_xeval.table import Table\nfrom wl_xeval.session import SessionView\n"
-            "from wl_xeval.past import Past\nassert Past.empty().sessions() == []\n"
-            "assert 'live_stream' in wl_xeval.session.SOURCES\n"
+            "import wl_xgameover.table, wl_xgameover.session, wl_xgameover.declaration, wl_xgameover.blocks, wl_xgameover.past, "
+            "wl_xgameover.report, wl_xgameover.runner\n"
+            "from wl_xgameover.table import Table\nfrom wl_xgameover.session import SessionView\n"
+            "from wl_xgameover.past import Past\nassert Past.empty().sessions() == []\n"
+            "assert 'live_stream' in wl_xgameover.session.SOURCES\n"
             "print(sorted(name for name, module in sys.modules.items()\n"
             "             if module is not None and name.split('.')[0] in ('wl_xsavefile', 'wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
@@ -194,8 +194,8 @@ def test_every_grouping_block_labels_a_structured_setting_briefly():
     Disc's whole value in the key column; the slope's `where` finds a Disc by that label too."""
     from matplotlib.text import Text
 
-    from wl_xeval.figures import polish_problems
-    from wl_xeval.reaction_times import ReactionTimes
+    from wl_xgameover.figures import polish_problems
+    from wl_xgameover.reaction_times import ReactionTimes
 
     def disc(color):
         light = {"class": "ColorSetLight", "fields": {"color": color, "colorset": "isohue", "fraction": 1.0,
@@ -248,7 +248,7 @@ def test_every_grouping_block_takes_a_setting_that_never_varied():
 
 
 def test_the_slope_takes_a_setting_by_its_own_name():
-    from wl_xeval.reaction_times import ReactionTimes
+    from wl_xgameover.reaction_times import ReactionTimes
 
     def slope(**these):
         settings = ReactionTimes.Settings(go_code=sim.GO_CODE, **these)

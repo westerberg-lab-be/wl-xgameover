@@ -21,9 +21,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from wl_xeval.blocks import Metric
-from wl_xeval.declaration import Expectation, parse_basis
-from wl_xeval.report import BasisModel, BlockEntry, BlockNumbers, ExpectationResult
+from wl_xgameover.blocks import Metric
+from wl_xgameover.declaration import Expectation, parse_basis
+from wl_xgameover.report import BasisModel, BlockEntry, BlockNumbers, ExpectationResult
 
 __all__ = ["evaluate", "shown"]
 

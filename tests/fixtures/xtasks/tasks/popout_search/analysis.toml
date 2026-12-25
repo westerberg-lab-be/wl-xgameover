@@ -1,8 +1,8 @@
-# A copy of wl-xtasks' `tasks/popout_search/analysis.toml` for wl-xeval's sample report trees
+# A copy of wl-xtasks' `tasks/popout_search/analysis.toml` for wl-xgameover's sample report trees
 # (`tools/sample_reports.py`), taken 2026-12-25 from its `main` at 01c19b1, as the
 # PI approved it on 2026-12-06 and ruled on its stage bar on 2026-12-07. Its settings, expectations
 # and flags are as written there; its comments are left out and its `designed_by` reads a role
-# (wl-xeval is public). Neither is part of a declaration's version, so this copy's version is the
+# (wl-xgameover is public). Neither is part of a declaration's version, so this copy's version is the
 # original's. The original, with its reasons, is the one the lab runs; this copy moves only when the
 # samples are regenerated.
 format = 1

@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 from _blocks import REGISTRY, Summary, declare, render, reset
 
-from wl_xeval import runner, sim
-from wl_xeval.past import Past, PastSession, read_past
-from wl_xeval.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXeval
-from wl_xeval.sim import SimTrial
+from wl_xgameover import runner, sim
+from wl_xgameover.past import Past, PastSession, read_past
+from wl_xgameover.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXgameover
+from wl_xgameover.sim import SimTrial
 
 DAY = dt.datetime(2027, 1, 10, 9, tzinfo=dt.timezone.utc)
 START = dt.datetime(2027, 1, 1, 12, tzinfo=dt.timezone.utc)
@@ -31,7 +31,7 @@ def _clean_spies():
 
 def _session(identifier: str, when: dt.datetime | None, numbers=None) -> PastSession:
     manifest = ReportManifest(identifier=identifier, subject="sim", session_id="s", session_datetime=when,
-                              demo=False, source="sim", wl_xeval=WlXeval(version="0.0.1"), created_at=DAY)
+                              demo=False, source="sim", wl_xgameover=WlXgameover(version="0.0.1"), created_at=DAY)
     report = TaskReport(task="sim_task", task_hashes=[], runs=[1], blocks=[],
                         declaration=DeclarationRef(path="tasks/sim_task/analysis.toml", version="sha256:x"))
     return PastSession(identifier, when, manifest, report, numbers or {})
@@ -326,7 +326,7 @@ def test_a_demo_never_stands_for_a_real_report(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Side reports (`wlxe run --past-from`)
+# Side reports (`wlxgo run --past-from`)
 # ---------------------------------------------------------------------------
 
 def _side(tmp_path: Path, view, side_root: Path) -> Path:

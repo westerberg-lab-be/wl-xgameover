@@ -24,13 +24,13 @@ import pytest
 from matplotlib.text import Text
 from pydantic import ValidationError
 
-from wl_xeval import blocks, declaration, runner, sim
-from wl_xeval.figures import HAIRLINE, MAGENTA, NAVY, polish_problems, render_png
-from wl_xeval.history import KINDS, History, _Group, _groups
-from wl_xeval.past import Past, PastSession, ThisSession
-from wl_xeval.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXeval, dump
-from wl_xeval.sim import SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import blocks, declaration, runner, sim
+from wl_xgameover.figures import HAIRLINE, MAGENTA, NAVY, polish_problems, render_png
+from wl_xgameover.history import KINDS, History, _Group, _groups
+from wl_xgameover.past import Past, PastSession, ThisSession
+from wl_xgameover.report import BlockNumbers, DeclarationRef, ReportManifest, TaskReport, WlXgameover, dump
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.table import Table
 
 START = dt.datetime(2027, 1, 1, 12, tzinfo=dt.timezone.utc)
 NOW = dt.datetime(2027, 3, 1, 12, tzinfo=dt.timezone.utc)
@@ -203,7 +203,7 @@ def _past_session(identifier: str, when: dt.datetime, *, numbers=(), hashes=("sh
                                        units={})
     manifest = ReportManifest(identifier=identifier, subject="sim", session_id=session_id, session_datetime=when,
                               demo=demo,
-                              source="sim", wl_xeval=WlXeval(version="0.0.1"), created_at=NOW)
+                              source="sim", wl_xgameover=WlXgameover(version="0.0.1"), created_at=NOW)
     report = TaskReport(task="sim_task", task_hashes=list(hashes), runs=[1], blocks=[],
                         declaration=DeclarationRef(path="tasks/sim_task/analysis.toml", version=version))
     return PastSession(identifier, when, manifest, report, found)
@@ -248,7 +248,7 @@ def test_a_value_of_another_block_version_is_left_out_and_said():
     result = _history(sessions, this=[_numbers_of("behavior_summary", 2, percent_correct=0.7)])
     assert [row["behavior_summary.percent_correct"] for row in result.tables["series"].rows()] == [None, 0.6, 0.7]
     assert ("behavior_summary.percent_correct: 1 earlier session gave it at another version of behavior_summary, "
-            "so it shows no value there (wlxe rerun re-runs it)") in result.notes
+            "so it shows no value there (wlxgo rerun re-runs it)") in result.notes
     # Without this session's numbers, the latest version among the earlier ones is the one shown.
     alone = _history(sessions)
     assert [row["behavior_summary.percent_correct"] for row in alone.tables["series"].rows()] == [None, 0.6, None]
@@ -765,7 +765,7 @@ def test_a_series_with_no_value_is_a_short_band():
 
 
 # ---------------------------------------------------------------------------
-# A side report's history (`wlxe run --past-from`)
+# A side report's history (`wlxgo run --past-from`)
 # ---------------------------------------------------------------------------
 
 def test_a_side_reports_history_marks_this_session_partial():

@@ -1,15 +1,15 @@
-"""What wl-xsavefile's behaviour job relies on from `wlxe`, pinned so that a change fails here loudly.
+"""What wl-xsavefile's behaviour job relies on from `wlxgo`, pinned so that a change fails here loudly.
 
 The consumer is wl-xsavefile's P3, the behaviour job (accepted 2026-12-07; its design
 `docs/superpowers/specs/2026-12-07-behaviour-job-design.md` on its branch `spec/behaviour-job`,
 §5.3 to §6 and §10). It runs, per canonical file,
 
-    wlxe run --nwb FILE --xtasks CHECKOUT --reports TREE [--task NAME --runs N,M]
+    wlxgo run --nwb FILE --xtasks CHECKOUT --reports TREE [--task NAME --runs N,M]
              --commit SHA --xtasks-commit SHA --library BIB
 
 and reads: exit 5 as its reader's refusal, with the line that says it; the commits and the library it passes; each file's bound,
 `x-max-bytes`, from the exported schemas; `manifest.json`'s per-task status rows; and the
-identifier's lock, which it takes again after `wlxe` exits to copy the tree. **Changing any of these
+identifier's lock, which it takes again after `wlxgo` exits to copy the tree. **Changing any of these
 is an ask of wl-xsavefile**, never a change made here alone: each test names P3 as its consumer.
 
 Every run here goes through `cli.main`, the command they run, and the files are read as the raw JSON
@@ -29,9 +29,9 @@ from pathlib import Path
 import pytest
 from _blocks import REGISTRY, declare, reset
 
-from wl_xeval import blocks, cli, preproc, report, runner
-from wl_xeval.sim import SimTrial, synthetic_session
-from wl_xeval.table import Table
+from wl_xgameover import blocks, cli, preproc, report, runner
+from wl_xgameover.sim import SimTrial, synthetic_session
+from wl_xgameover.table import Table
 
 SUBJECT = "sim"
 COMMIT, XTASKS_COMMIT = "c" * 40, "d" * 40
@@ -79,7 +79,7 @@ def _rows(folder: Path) -> dict[str, dict]:
 
 
 # Consumer: wl-xsavefile's P3. Its job (`behaviour/run.py`) maps exit 5 to its own error, whose reason
-# it cuts from the last stderr line starting `wlxe run: the reader refused `: the file up to the
+# it cuts from the last stderr line starting `wlxgo run: the reader refused `: the file up to the
 # first ": ", then the reader's own message. So the code and the line are held word for word, 5
 # means that and nothing else, and nothing is written with it.
 def test_exit_5_and_its_line_say_the_reader_refused_the_file(tmp_path, preproc_root, capsys):
@@ -95,10 +95,10 @@ def test_exit_5_and_its_line_say_the_reader_refused_the_file(tmp_path, preproc_r
     assert str(own.value) == message
     assert cli.main(_argv(tmp_path)) == 5
     out = capsys.readouterr()
-    assert out.err == f"wlxe run: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
+    assert out.err == f"wlxgo run: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
     assert out.out == "" and not (tmp_path / "reports").exists()
     assert cli.main(["rerun", *_argv(tmp_path)[1:]]) == 5
-    assert capsys.readouterr().err == f"wlxe rerun: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
+    assert capsys.readouterr().err == f"wlxgo rerun: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
     assert not (tmp_path / "reports").exists()
 
 
@@ -108,7 +108,7 @@ def test_a_refusal_is_one_line_and_exit_5_means_nothing_else(tmp_path, monkeypat
 
     monkeypatch.setattr(preproc, "open_nwb", refuses)
     assert cli.main(_argv(tmp_path)) == 5
-    assert capsys.readouterr().err == f"wlxe run: the reader refused {tmp_path / 'file.nwb'}: one: two three\n"
+    assert capsys.readouterr().err == f"wlxgo run: the reader refused {tmp_path / 'file.nwb'}: one: two three\n"
 
     # A file that is no HDF5 file, or is not there, is no refusal, and neither is a report that cannot be
     # written: 1. A usage error is 2.
@@ -138,9 +138,9 @@ def test_commit_xtasks_commit_and_library_are_taken_and_recorded(tmp_path, file,
                           "--library", str(library_path))) == 0
     folder = tmp_path / "reports" / SUBJECT / file.identity.identifier
     manifest = _manifest(folder)
-    assert (manifest["wl_xeval"]["commit"], manifest["wl_xtasks_commit"]) == (COMMIT, XTASKS_COMMIT)
+    assert (manifest["wl_xgameover"]["commit"], manifest["wl_xtasks_commit"]) == (COMMIT, XTASKS_COMMIT)
     row = _rows(folder)["sim_task"]
-    assert (row["wl_xeval"]["commit"], row["wl_xtasks_commit"], row["notes"]) == (COMMIT, XTASKS_COMMIT, [])
+    assert (row["wl_xgameover"]["commit"], row["wl_xtasks_commit"], row["notes"]) == (COMMIT, XTASKS_COMMIT, [])
     # The library is read: a key it lacks refuses the declaration, which without it passes, saying so.
     declare(tmp_path / "xtasks", "sim_task", "test_summary", extra=(
         '\n[[expectations]]\nid = "bar"\nmetric = "test_summary.percent_correct"\nat_least = 0.5\n'
@@ -151,11 +151,11 @@ def test_commit_xtasks_commit_and_library_are_taken_and_recorded(tmp_path, file,
     row = _rows(folder)["sim_task"]
     assert (row["status"], row["notes"]) == (
         "analyzed", ["no library was given, so the declaration's citation keys were not checked"])
-    assert (row["wl_xeval"]["commit"], row["wl_xtasks_commit"]) == (None, None)
+    assert (row["wl_xgameover"]["commit"], row["wl_xtasks_commit"]) == (None, None)
 
 
 # Consumer: wl-xsavefile's P3. It refuses to copy a file over "the `x-max-bytes` of its schema in the
-# wl-xeval commit that ran it" (§6), read from `wlxe schemas export`. Each bound is stated there, and
+# wl-xgameover commit that ran it" (§6), read from `wlxgo schemas export`. Each bound is stated there, and
 # is the one the writer holds the file to.
 def test_the_exported_schemas_state_each_files_bound(tmp_path):
     assert cli.main(["schemas", "export", str(tmp_path / "schemas")]) == 0
@@ -180,7 +180,7 @@ def test_the_exported_schemas_state_each_files_bound(tmp_path):
 
 
 # Consumer: wl-xsavefile's P3. On exit 0 it gives one result per task the job covers, read from the
-# manifest row for it (§5.4): `ok` where wl-xeval wrote the task's folder, `not_analysed` where it
+# manifest row for it (§5.4): `ok` where wl-xgameover wrote the task's folder, `not_analysed` where it
 # wrote none (no_declaration, declaration_refused, no_trials), carrying the row's status and reason.
 def test_each_task_has_a_status_row_and_only_an_analyzed_one_a_folder(tmp_path, file):
     assert cli.main(_argv(tmp_path, "--runs", "1,2,3")) == 0
@@ -221,9 +221,9 @@ def _free(path: Path, mode: int = fcntl.LOCK_EX) -> bool:
         return True
 
 
-# Consumer: wl-xsavefile's P3. It copies a run's tree under wl-xeval's identifier lock (`report.locked`,
-# an exclusive flock on `<subject>/.<identifier>.lock`), taken after `wlxe` has exited and released it
-# (§6), so no hand-run `wlxe` replaces the tree mid-copy. So: that file, exclusive while the tree is
+# Consumer: wl-xsavefile's P3. It copies a run's tree under wl-xgameover's identifier lock (`report.locked`,
+# an exclusive flock on `<subject>/.<identifier>.lock`), taken after `wlxgo` has exited and released it
+# (§6), so no hand-run `wlxgo` replaces the tree mid-copy. So: that file, exclusive while the tree is
 # written, released when the run ends, and a run waits for it while another holds it.
 def test_the_identifier_lock(tmp_path, file, monkeypatch):
     lock = _lock(tmp_path / "reports", file.identity.identifier)

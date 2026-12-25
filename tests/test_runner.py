@@ -13,12 +13,12 @@ from pathlib import Path
 import pytest
 from _blocks import PNG, REGISTRY, Crasher, Drawer, EyeNeeder, Skipper, Summary, declare, render, reset
 
-from wl_xeval import figures, report, runner, sim
-from wl_xeval.blocks import BlockResult, Figure
-from wl_xeval.past import Past, PastSession
-from wl_xeval.report import BlockNumbers, ReportManifest, TaskReport
-from wl_xeval.sim import EyeTruth, SimTrial
-from wl_xeval.table import Table
+from wl_xgameover import figures, report, runner, sim
+from wl_xgameover.blocks import BlockResult, Figure
+from wl_xgameover.past import Past, PastSession
+from wl_xgameover.report import BlockNumbers, ReportManifest, TaskReport
+from wl_xgameover.sim import EyeTruth, SimTrial
+from wl_xgameover.table import Table
 
 NOW = dt.datetime(2027, 1, 14, 15, tzinfo=dt.timezone.utc)
 PROVENANCE = runner.Provenance("a" * 40, "b" * 40)
@@ -124,7 +124,7 @@ def test_a_failed_blocks_traceback_names_no_host_folder(tmp_path):
     assert root not in trace and "/Users/" not in trace and "/home/" not in trace
     files = [line for line in trace.splitlines() if line.startswith('  File "')]
     assert files and all(not line.startswith('  File "/') for line in files)
-    assert any(line.startswith('  File "wl_xeval/runner.py", line ') and line.endswith(", in run_block")
+    assert any(line.startswith('  File "wl_xgameover/runner.py", line ') and line.endswith(", in run_block")
                for line in files)
     assert not any(set(line.strip()) <= set("^~") for line in trace.splitlines() if line.strip())
     assert trace.startswith("Traceback (most recent call last):\n")
@@ -170,7 +170,7 @@ def test_a_traceback_keeps_its_chain():
 
 def test_where_names_a_file_from_its_package_or_by_its_name(monkeypatch, tmp_path):
     package = Path(runner.__file__).resolve().parents[1]
-    assert runner._where(str(package / "wl_xeval" / "runner.py")) == "wl_xeval/runner.py"
+    assert runner._where(str(package / "wl_xgameover" / "runner.py")) == "wl_xgameover/runner.py"
     monkeypatch.setattr(runner.sys, "path", [str(tmp_path), str(tmp_path / "deeper")])
     assert runner._where(str(tmp_path / "deeper" / "pkg" / "mod.py")) == "pkg/mod.py"
     assert runner._where(str(tmp_path / "pkg" / "mod.py")) == "pkg/mod.py"
@@ -236,10 +236,10 @@ def test_the_manifest_records_inputs_and_provenance(tmp_path):
     assert source.mtime_utc == dt.datetime.fromtimestamp(nwb.stat().st_mtime, dt.timezone.utc)
     assert (declared.role, declared.task, declared.path) == ("declaration", "sim_task", "tasks/sim_task/analysis.toml")
     assert (declared.size, declared.sha256) == (path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())
-    assert (manifest.wl_xeval.commit, manifest.wl_xtasks_commit, manifest.created_at) == ("a" * 40, "b" * 40, NOW)
-    assert manifest.wl_xeval.version == "0.0.1"
+    assert (manifest.wl_xgameover.commit, manifest.wl_xtasks_commit, manifest.created_at) == ("a" * 40, "b" * 40, NOW)
+    assert manifest.wl_xgameover.version == "0.0.1"
     (row,) = manifest.tasks
-    assert (row.run_at, row.wl_xeval.commit, row.wl_xtasks_commit) == (NOW, "a" * 40, "b" * 40)
+    assert (row.run_at, row.wl_xgameover.commit, row.wl_xtasks_commit) == (NOW, "a" * 40, "b" * 40)
     assert row.notes == ["no library was given, so the declaration's citation keys were not checked"]
     assert (manifest.identifier, manifest.subject, manifest.source, manifest.synthetic) == (
         view.identity.identifier, "sim", "nwb", ["session"])
@@ -431,7 +431,7 @@ def _past_of(*values):
     for day, value in enumerate(values):
         when = NOW - dt.timedelta(days=30 - day)
         manifest = ReportManifest(identifier=f"past{day}", subject="sim", session_id="s", session_datetime=when,
-                                  demo=False, source="sim", wl_xeval=report.WlXeval(version="0.0.1"), created_at=when)
+                                  demo=False, source="sim", wl_xgameover=report.WlXgameover(version="0.0.1"), created_at=when)
         numbers = BlockNumbers(block="test_summary", block_version=2, metrics={"percent_correct": value},
                                units={"percent_correct": "fraction"})
         task_report = TaskReport(task="sim_task", task_hashes=[], runs=[1], blocks=[],
@@ -577,7 +577,7 @@ def test_run_block_isolates_one_block(tmp_path):
 def test_a_result_that_cannot_be_written_fails_its_block():
     class Odd(Drawer):
         def result(self, task, settings, past):
-            from wl_xeval.blocks import BlockResult
+            from wl_xgameover.blocks import BlockResult
 
             return BlockResult(metrics={"value": 1.0}, tables={"odd": Table({"thing": [object()]})})
 

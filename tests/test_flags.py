@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from wl_xeval.declaration import BlockUse, Declaration, FlagSettings
-from wl_xeval.flags import MAD_SCALE, NEURAL_NEEDS, flag, watched
-from wl_xeval.report import FlagResult
+from wl_xgameover.declaration import BlockUse, Declaration, FlagSettings
+from wl_xgameover.flags import MAD_SCALE, NEURAL_NEEDS, flag, watched
+from wl_xgameover.report import FlagResult
 
 SETTINGS = FlagSettings(window=10, threshold=3, min_sessions=5)
 METRIC = "test_summary.percent_correct"

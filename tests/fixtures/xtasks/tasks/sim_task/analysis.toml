@@ -1,4 +1,4 @@
-# A test declaration for wl-xeval's sample report trees (`tools/sample_reports.py`), over the
+# A test declaration for wl-xgameover's sample report trees (`tools/sample_reports.py`), over the
 # samples' six synthetic sessions and their demo (task `sim_task`, animal `sim`). It is no task's
 # real declaration: it is made so the history shows one flag and one flag note, and the sixth
 # session, with synthetic eye events, shows the eye blocks drawn on trials of a realistic length.
@@ -28,7 +28,7 @@ name = "session_stats"
 [[blocks]]
 name = "reaction_times"
 [blocks.settings]
-go_code = 4139          # wl-xeval's synthetic sessions' go (`sim.GO_CODE`)
+go_code = 4139          # wl-xgameover's synthetic sessions' go (`sim.GO_CODE`)
 rig_onset_code = 4098   # and the rig's saccade onset (`sim.ONSET_CODE`)
 
 [[blocks]]

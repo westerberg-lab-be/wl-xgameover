@@ -1,4 +1,4 @@
-"""The fixtures carry no one's home folder and no one's name, because wl-xeval is public.
+"""The fixtures carry no one's home folder and no one's name, because wl-xgameover is public.
 
 The session fixtures were written on lab machines by wl-xcon, which records the paths it loaded
 and the name a person typed in the page's box. They were scrubbed when copied (T3; their
@@ -39,7 +39,7 @@ HOME_HEADS = ("/Users/", "/home/")
 #: `/tmp/` path written as an example (`--root /tmp/dry-run`) names no machine, and passes.
 TEMP_HEADS = ("/private/", "/var/folders/", "/tmp/claude-")
 #: What else the repository publishes, checked for both: every file under these, but the tests.
-PUBLISHED = ("docs", "wl_xeval", "tools", ".github", "README.md", "CLAUDE.md", "wl.yaml", "pyproject.toml")
+PUBLISHED = ("docs", "wl_xgameover", "tools", ".github", "README.md", "CLAUDE.md", "wl.yaml", "pyproject.toml")
 
 #: What an actor may be named: the role the scrub wrote, and the fuzzer's own name.
 ROLES = frozenset({"experimenter", "fuzz"})

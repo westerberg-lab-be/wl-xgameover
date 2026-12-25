@@ -1,4 +1,4 @@
-# Working conventions — wl-xeval
+# Working conventions — wl-xgameover
 
 These conventions bind every session (human- or AI-driven) working in this repository. They are
 wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and commands nothing.
@@ -18,8 +18,8 @@ wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and c
   Literature numbers are cited with source and date.
 - **Sim first.** New functionality ships with a test on simulated or fixture data. Nothing merges
   with a red suite.
-- **Prove a test can fail.** `python3 tools/mutate.py --all wl_xeval/<module>.py` before trusting a
-  new check; CI gates on `tools/mutation_gate.py`. Every module in `wl_xeval/` is in the gate's
+- **Prove a test can fail.** `python3 tools/mutate.py --all wl_xgameover/<module>.py` before trusting a
+  new check; CI gates on `tools/mutation_gate.py`. Every module in `wl_xgameover/` is in the gate's
   `RETURNS`, or in `EXEMPT` with a reason, or the gate refuses to run. **Read the harness's output,
   not its exit code**: `N failed` is a test noticing; `N errors in 0.8s` is not. **A tool that
   reasons about code asks the parser** (`ast`), never a pattern. Never run the suite, edit a test or
@@ -52,12 +52,12 @@ wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and c
 - **A "not yet" comment is a dated claim about the rest of the lab.** Name what it waits for, so the
   next reader can grep it instead of believing it.
 - **wl-xsavefile (wl-xpreproc until 2026-12-24) is imported in exactly one module,
-  `wl_xeval/preproc.py`**, whose constant `PREPROC = "wl_xsavefile"` is the one place the package
+  `wl_xgameover/preproc.py`**, whose constant `PREPROC = "wl_xsavefile"` is the one place the package
   name is written; its old names, `wl_xpreproc` and `wl_preproc`, aliases it keeps for now, are
   written nowhere in the package. A test holds every other module to it, with the parser.
 - **Read, never recompute, what wl-xsavefile computes**: saccades from its offline detections, eye
   quality from its tables, unit metrics from its metrics.
-- **No welfare-critical code.** wl-xeval reads records and writes only under its reports root. It
+- **No welfare-critical code.** wl-xgameover reads records and writes only under its reports root. It
   never touches reward, session duration, fluid or stimulation; a change that would make it command
   anything is out of scope. A failing analysis never blocks or alters preprocessing or the record.
 - **The lab's colors, by hex, never by word.** `"navy"` is `#000080` to every library. Navy

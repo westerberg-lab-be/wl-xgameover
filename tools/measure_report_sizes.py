@@ -1,4 +1,4 @@
-"""Measure the sizes the report tree's bounds are set from (`wl_xeval/report.py`'s `BOUNDS`).
+"""Measure the sizes the report tree's bounds are set from (`wl_xgameover/report.py`'s `BOUNDS`).
 
     .venv/bin/python tools/measure_report_sizes.py --preproc ../wl-xsavefile OUT.json
 
@@ -49,7 +49,7 @@ DPIS = (150, 300)
 
 def _sessions(preproc_root: Path):
     sys.path.insert(0, str(preproc_root))
-    from wl_xeval import preproc
+    from wl_xgameover import preproc
 
     found = []
     for folder in sorted(FIXTURES.rglob("xcon")):
@@ -61,7 +61,7 @@ def _sessions(preproc_root: Path):
 
 
 def _numbers(rows: list[dict]):
-    from wl_xeval.report import BlockNumbers, dump
+    from wl_xgameover.report import BlockNumbers, dump
 
     data = dump(BlockNumbers(block="reaction_times", block_version=1, settings={}, metrics={"median_rt_s": 0.2},
                              units={"median_rt_s": "s"}, tables={"per_trial": rows}))
@@ -92,9 +92,9 @@ def measure_numbers(sessions) -> dict:
 
 
 def measure_report() -> int:
-    from wl_xeval.report import (BasisModel, BlockEntry, DeclarationRef, ExpectationResult, FigureEntry,
+    from wl_xgameover.report import (BasisModel, BlockEntry, DeclarationRef, ExpectationResult, FigureEntry,
                                  FlagResult, TaskReport, dump)
-    from wl_xeval.runner import REASON_CHARS
+    from wl_xgameover.runner import REASON_CHARS
 
     blocks = [BlockEntry(name=f"block_number_{index:02d}", version=1, status="failed", reason="x" * REASON_CHARS,
                          numbers=f"block_number_{index:02d}/numbers.json",
@@ -121,10 +121,10 @@ def measure_report() -> int:
 
 
 def measure_manifest() -> int:
-    from wl_xeval.report import ExcludedRun, Input, ReportManifest, TaskEntry, WlXeval, dump
+    from wl_xgameover.report import ExcludedRun, Input, ReportManifest, TaskEntry, WlXgameover, dump
 
     now = dt.datetime(2027, 1, 14, 12, tzinfo=dt.timezone.utc)
-    stamp = {"run_at": now, "wl_xeval": WlXeval(version="0.0.1", commit="c" * 40), "wl_xtasks_commit": "d" * 40}
+    stamp = {"run_at": now, "wl_xgameover": WlXgameover(version="0.0.1", commit="c" * 40), "wl_xtasks_commit": "d" * 40}
     tasks = [TaskEntry(task=f"task_number_{index}", status="declaration_refused", reason="r" * 120,
                        lines=["l" * 160] * LINES, notes=["no library was given, so the declaration's citation keys "
                                                          "were not checked"], **stamp) for index in range(TASKS)]
@@ -136,7 +136,7 @@ def measure_manifest() -> int:
                      size=40000, mtime_utc=now, sha256="f" * 64) for _ in range(PAST_REPORTS)]
     manifest = ReportManifest(identifier="i" * 60, subject="abcdefgh", session_id="2027-01-14_01",
                               session_datetime=now, demo=False, source="nwb", inputs=inputs,
-                              wl_xeval=stamp["wl_xeval"], wl_xtasks_commit="d" * 40, created_at=now, tasks=tasks,
+                              wl_xgameover=stamp["wl_xgameover"], wl_xtasks_commit="d" * 40, created_at=now, tasks=tasks,
                               excluded=[ExcludedRun(run_number=k, task="task_number_0", reason="not_selected")
                                         for k in range(40)], notes=["n" * 200] * NOTES)
     return len(dump(manifest))

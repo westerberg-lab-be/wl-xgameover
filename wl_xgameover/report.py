@@ -1,6 +1,6 @@
 """The report tree: its models, its one JSON writer, its atomic writes, its bounds, its schemas.
 
-The plan's "The report tree", published for wl.works (its design for wl-xeval's reports,
+The plan's "The report tree", published for wl.works (its design for wl-xgameover's reports,
 `docs/superpowers/specs/2026-12-06-base-analyses-on-wl-works-design.md` section 10, at wl.works
 `8740b10e`, approved by the PI 2026-12-06):
 
@@ -21,12 +21,12 @@ the tasks just run merged over the rows it held (`merge_manifest`), under a lock
 
 **The identifier's lock is a contract with wl-xsavefile** (its P3, the behaviour job): an exclusive
 `flock` on `<root>/<subject>/.<identifier>.lock`, held by a run only while it writes the tree and
-the manifest, and never held when `wlxe` exits, so wl-xsavefile takes it again after `wlxe` exits
+the manifest, and never held when `wlxgo` exits, so wl-xsavefile takes it again after `wlxgo` exits
 to copy the tree whole. A run takes it in its `--reports` tree alone, never in the `--past-from`
 tree it reads (a reader never takes it: a folder is replaced by renames, and `read_past` reads
 none half-written).
 
-**A side report** (`ReportManifest.side`, written by `wlxe run --past-from DIR`) reads its past
+**A side report** (`ReportManifest.side`, written by `wlxgo run --past-from DIR`) reads its past
 from the live tree DIR and is written apart from it. `read_past` never reads one as past, and a run
 refuses to merge a side report's manifest with a live one's, either way.
 
@@ -58,7 +58,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 __all__ = ["MANIFEST_MAX_BYTES", "REPORT_MAX_BYTES", "NUMBERS_MAX_BYTES", "FIGURE_MAX_BYTES", "BOUNDS",
-           "MANIFEST", "REPORT", "NUMBERS", "ReportTooLarge", "Input", "WlXeval", "TaskEntry", "ExcludedRun",
+           "MANIFEST", "REPORT", "NUMBERS", "ReportTooLarge", "Input", "WlXgameover", "TaskEntry", "ExcludedRun",
            "ReportManifest", "FigureEntry", "BlockEntry", "BlockNumbers", "BasisModel", "ExpectationResult",
            "FlagResult", "DeclarationRef", "TaskReport", "plain_json", "dump", "bound_problem", "write_tree",
            "write_manifest", "read_manifest", "merge_manifest", "locked", "export_schemas", "SCHEMA_FILES"]
@@ -142,7 +142,7 @@ class _Model(BaseModel):
 
 
 def _tag(name: str) -> Any:
-    return Field(f"wl-xeval/{name}/1", alias="schema")
+    return Field(f"wl-xgameover/{name}/1", alias="schema")
 
 
 class Input(_Model):
@@ -161,7 +161,7 @@ class Input(_Model):
     sha256: str | None = None
 
 
-class WlXeval(_Model):
+class WlXgameover(_Model):
     version: str
     commit: str | None = None
 
@@ -178,7 +178,7 @@ class TaskEntry(_Model):
     lines: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
     run_at: dt.datetime
-    wl_xeval: WlXeval
+    wl_xgameover: WlXgameover
     wl_xtasks_commit: str | None = None
 
 
@@ -197,7 +197,7 @@ class ReportManifest(_Model):
         "A file's report manifest, manifest.json: its identity, its inputs and what became of each task it records. "
         "The provenance and created_at at its top are the last run's; each task's row keeps its own."))
 
-    schema_: Literal["wl-xeval/report_manifest/1"] = _tag("report_manifest")
+    schema_: Literal["wl-xgameover/report_manifest/1"] = _tag("report_manifest")
     identifier: str
     subject: str
     session_id: str
@@ -208,7 +208,7 @@ class ReportManifest(_Model):
     supersedes_activation_id: int | None = None
     demo: bool
     side: bool = Field(False, description=(
-        "A side report: written by `wlxe run --past-from DIR` apart from the live tree DIR, whose reports its history "
+        "A side report: written by `wlxgo run --past-from DIR` apart from the live tree DIR, whose reports its history "
         "reads. wl-xsavefile writes one for a request covering only some of a task's runs (the PI's ruling, "
         "2026-12-07). A side report raises no flags (its task reports' flags are empty and their flag_notes say "
         "\"flags are not raised on a report covering only some runs\"), is never read as any session's past, and "
@@ -216,7 +216,7 @@ class ReportManifest(_Model):
     source: Literal["nwb", "rig_record", "sim", "live_stream"]
     synthetic: list[str] = Field(default_factory=list)
     inputs: list[Input] = Field(default_factory=list)
-    wl_xeval: WlXeval
+    wl_xgameover: WlXgameover
     wl_xtasks_commit: str | None = None
     created_at: dt.datetime
     tasks: list[TaskEntry] = Field(default_factory=list)
@@ -257,7 +257,7 @@ class BlockNumbers(_Model):
         "NUMBERS_MAX_BYTES", NUMBERS_MAX_BYTES, "A block's numbers, numbers.json, with each metric's unit beside "
         "it and the block's version."))
 
-    schema_: Literal["wl-xeval/block_numbers/1"] = _tag("block_numbers")
+    schema_: Literal["wl-xgameover/block_numbers/1"] = _tag("block_numbers")
     block: str
     block_version: int
     settings: dict[str, Any] = Field(default_factory=dict)
@@ -328,7 +328,7 @@ class TaskReport(_Model):
         "REPORT_MAX_BYTES", REPORT_MAX_BYTES, "One task's report, report.json: its blocks' outcomes, its "
         "expectations and its flags."))
 
-    schema_: Literal["wl-xeval/task_report/1"] = _tag("task_report")
+    schema_: Literal["wl-xgameover/task_report/1"] = _tag("task_report")
     task: str
     task_hashes: list[str]
     runs: list[int]
@@ -501,8 +501,8 @@ def _text(data: Any) -> str:
 
 def export_schemas(directory: Path) -> list[Path]:
     """Write `SCHEMA_FILES` into `directory`, and return their paths in that order."""
-    from wl_xeval.blocks import catalogue
-    from wl_xeval.declaration import Declaration
+    from wl_xgameover.blocks import catalogue
+    from wl_xgameover.declaration import Declaration
 
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)

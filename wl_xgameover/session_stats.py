@@ -57,12 +57,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from wl_xeval.blocks import BlockResult, Figure, Metric
-from wl_xeval.table import Table, plain
+from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
-    from wl_xeval.past import Past
-    from wl_xeval.session import TaskSlice
+    from wl_xgameover.past import Past
+    from wl_xgameover.session import TaskSlice
 
 __all__ = ["SessionStats", "SETTING_KINDS", "PAUSE", "SYSTEM", "REWARD", "acts"]
 
@@ -330,7 +330,7 @@ def _figure(over_time: Table, bin_s: float) -> Figure:
     (the one accent), over minutes from the first run's start; counts tick in whole numbers."""
     from matplotlib.ticker import MaxNLocator
 
-    from wl_xeval.figures import MAGENTA, NAVY, new_figure, no_data
+    from wl_xgameover.figures import MAGENTA, NAVY, new_figure, no_data
 
     title = "Trials and rewards over time"
     fig = new_figure(6.0, 2.6)

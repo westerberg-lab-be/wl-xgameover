@@ -6,7 +6,7 @@ read past. A declaration's citation is checked against these keys (`declaration.
 
 from __future__ import annotations
 
-from wl_xeval import library
+from wl_xgameover import library
 
 BIB = """\
 % a comment line, read past

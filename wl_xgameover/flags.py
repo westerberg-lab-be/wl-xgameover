@@ -30,9 +30,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from wl_xeval.declaration import NEURAL_NEEDS, Declaration, FlagSettings
-from wl_xeval.expectations import shown
-from wl_xeval.report import FlagResult
+from wl_xgameover.declaration import NEURAL_NEEDS, Declaration, FlagSettings
+from wl_xgameover.expectations import shown
+from wl_xgameover.report import FlagResult
 
 __all__ = ["MAD_SCALE", "NEURAL_NEEDS", "flag", "watched"]
 

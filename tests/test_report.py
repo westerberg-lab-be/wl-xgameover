@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from wl_xeval import report
-from wl_xeval.report import BlockNumbers, ExcludedRun, Input, ReportManifest, TaskEntry, WlXeval
+from wl_xgameover import report
+from wl_xgameover.report import BlockNumbers, ExcludedRun, Input, ReportManifest, TaskEntry, WlXgameover
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2027, 1, 14, 12, tzinfo=dt.timezone.utc)
@@ -40,7 +40,7 @@ def test_reports_are_strict_json():
     assert [read["metrics"][key] for key in "abcd"] == [None, None, 0.5, 3]
     assert read["settings"] == {"edge": None, "steps": [1, 2]}
     assert read["tables"] == {"rows": [{"x": None, "y": 2, "z": "text"}]}
-    assert read["schema"] == "wl-xeval/block_numbers/1"
+    assert read["schema"] == "wl-xgameover/block_numbers/1"
     assert data.endswith(b"\n") and data.count(b"\n") == 1
     # A value set after validation is caught by `dump` too.
     late = numbers.model_copy(update={"metrics": {"a": float("nan"), "b": 1.0, "c": 1.0, "d": 1.0}})
@@ -175,9 +175,9 @@ def test_a_name_that_cannot_be_a_folder_is_refused(tmp_path, what, args):
 
 
 def _manifest(tasks: list[str], *, run_at=NOW, inputs=(), excluded=(), notes=()) -> ReportManifest:
-    stamp = {"run_at": run_at, "wl_xeval": WlXeval(version="0.0.1")}
+    stamp = {"run_at": run_at, "wl_xgameover": WlXgameover(version="0.0.1")}
     return ReportManifest(identifier="sim-1", subject="sim", session_id="2027-01-14_01", demo=False, source="sim",
-                          wl_xeval=WlXeval(version="0.0.1"), created_at=run_at, inputs=list(inputs),
+                          wl_xgameover=WlXgameover(version="0.0.1"), created_at=run_at, inputs=list(inputs),
                           excluded=list(excluded), notes=list(notes),
                           tasks=[TaskEntry(task=task, status="no_declaration", **stamp) for task in tasks])
 
@@ -249,4 +249,4 @@ def test_exported_schemas_match_the_models(tmp_path):
     for path in paths:
         assert path.read_bytes() == (ROOT / "docs" / "schemas" / path.name).read_bytes(), path.name
     assert json.loads((tmp_path / "task_report.json").read_text())["properties"]["schema"]["const"] == \
-        "wl-xeval/task_report/1"
+        "wl-xgameover/task_report/1"

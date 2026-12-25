@@ -2,7 +2,7 @@
 
 **Why synthetic eye events exist** (ask P2 in `docs/pending-wl-xsavefile-amendments.md`): neither
 wl-xcon's fuzzed sessions nor its reference sessions carry an eye tracker's recording, so they have
-no offline detections, and wl-xeval reads saccades from wl-xsavefile's detections, never recomputing
+no offline detections, and wl-xgameover reads saccades from wl-xsavefile's detections, never recomputing
 them. `with_synthetic_eye` attaches detections and pupil series whose truth is known exactly, so
 the eye blocks can be tested to the sample. They stand beside wl-xsavefile's frozen
 files with an eye recording (`tests/test_nwb_files.py`), whose truth is not exact, and are labeled:
@@ -25,8 +25,8 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from wl_xeval.session import ARRAY_COLUMNS, EyeView, Identity, SessionView, split_settings
-from wl_xeval.table import Table
+from wl_xgameover.session import ARRAY_COLUMNS, EyeView, Identity, SessionView, split_settings
+from wl_xgameover.table import Table
 
 #: wl-xsavefile's `contracts.events.Marker` values, frozen there (its spec section 4.2), written out
 #: here because only `preproc.py` imports wl-xsavefile.

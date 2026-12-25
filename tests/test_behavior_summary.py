@@ -18,14 +18,14 @@ import pytest
 from matplotlib.text import Text
 from pydantic import ValidationError
 
-from wl_xeval import blocks, preproc, runner, sim
-from wl_xeval.behavior_summary import (ANSWERED, CATCH, CORRECT, FAMILIES, LABEL_BUDGET, BehaviorSummary,
+from wl_xgameover import blocks, preproc, runner, sim
+from wl_xgameover.behavior_summary import (ANSWERED, CATCH, CORRECT, FAMILIES, LABEL_BUDGET, BehaviorSummary,
                                        group_labels)
-from wl_xeval.figures import MAGENTA, polish_problems
-from wl_xeval.past import Past
-from wl_xeval.report import dump
-from wl_xeval.sim import SimTrial
-from wl_xeval.table import Table
+from wl_xgameover.figures import MAGENTA, polish_problems
+from wl_xgameover.past import Past
+from wl_xgameover.report import dump
+from wl_xgameover.sim import SimTrial
+from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
@@ -554,7 +554,7 @@ def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
     the package reads `blocks` first, so the circle between them closes, and nothing loads
     wl-xsavefile or matplotlib until a figure is drawn."""
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
-            "import wl_xeval.behavior_summary as b\nimport wl_xeval.blocks as r\n"
+            "import wl_xgameover.behavior_summary as b\nimport wl_xgameover.blocks as r\n"
             "assert r.BLOCKS['behavior_summary'] is b.BehaviorSummary\n"
             "print(sorted(name for name, module in sys.modules.items()\n"
             "             if module is not None and name.split('.')[0] in ('wl_xsavefile', 'wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")
@@ -564,7 +564,7 @@ def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
 
 
 def test_a_key_named_twice_groups_once():
-    from wl_xeval.behavior_summary import present_columns
+    from wl_xgameover.behavior_summary import present_columns
 
     view = sim.synthetic_session([SimTrial("correct", settings={"odd_color": c}) for c in ("red", "green")])
     task = view.for_task("sim_task")
