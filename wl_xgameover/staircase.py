@@ -117,10 +117,6 @@ __all__ = ["Staircase", "Hardest", "AT_HARDEST_TOLERANCE", "at_hardest", "revers
 AT_HARDEST_TOLERANCE = 1e-9
 
 
-def _builders(text: str) -> str:
-    return f"{text} The builder's default, not a decision of the PI's."
-
-
 def reversal_points(values: Sequence[float]) -> list[tuple[int, float]]:
     """Each change of direction in `values`, a step of no change passed over
     [@levitt1971transformed]: the index of the last value before the staircase turned, and that

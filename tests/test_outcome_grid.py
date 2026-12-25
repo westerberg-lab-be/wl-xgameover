@@ -268,6 +268,13 @@ def test_cells_sort_naturally():
     assert [text.get_text() for text in ax.get_xticklabels()] == ["name 1", "name 2", "name 10"]
 
 
+def test_columns_go_in_order_over_all_rows_with_the_missing_one_last():
+    trials = [_trial("correct", "alone", 17), _trial("correct", "alone"), _trial("correct", "crowd", 3),
+              _trial("correct", "crowd", 10)]
+    ax = _run(_slice(sim.synthetic_session(trials))).figures[0].figure.get_axes()[0]
+    assert [text.get_text() for text in ax.get_xticklabels()] == ["3", "10", "17", "none"]
+
+
 def test_a_key_of_fractions_stays_fractions():
     trials = [SimTrial("correct", settings={"contrast": value}) for value in (0.5, 1.0, 0.5)]
     rows = _run(_slice(sim.synthetic_session(trials)), by=("setting_contrast",)).tables["cells"].rows()

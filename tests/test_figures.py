@@ -421,6 +421,11 @@ def test_day_ticks_read_as_plain_dates_with_the_year_once():
     assert ticks.format_ticks([mdates.datestr2num(f"{year}-01-01") for year in (2025, 2026)]) == ["2025", "2026"]
 
 
+def test_one_day_alone_reads_as_a_plain_date():
+    (day,) = _days("2026-12-25", 1)
+    assert figures.DayTicks()(day) == "Dec 25, 2026"
+
+
 def _dated(concise: bool):
     fig, ax = _axes(5.0, 2.6)
     ax.plot(_days("2027-01-01", 30), range(30))

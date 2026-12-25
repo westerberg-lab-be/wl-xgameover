@@ -665,6 +665,13 @@ def test_a_true_or_false_setting_is_no_number_and_an_unstepped_stage_is_not_note
     assert [row["value"] for row in result.tables["path"].rows()] == [None, None]
 
 
+def test_numbers_among_words_and_true_or_false_keep_their_place_in_the_path():
+    trials = _crowd([4, True, "many", 5, None, 6], ["correct"] * 6)
+    result = _run(_slice(sim.synthetic_session(trials)), variables={"Crowd": "set_size"})
+    assert [row["value"] for row in result.tables["path"].rows()] == [4, None, None, 5, None, 6]
+    assert not any("not a number" in note for note in result.notes)
+
+
 def test_the_figures_grow_with_their_names_and_stages():
     short = _run(_slice(sim.synthetic_session(_crowd([4, 5], ["correct"] * 2))))
     names = tuple(f"Stage number {k} with a long name" for k in range(1, 9))
