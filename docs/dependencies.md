@@ -17,6 +17,7 @@ read from the project's own files is marked UNVERIFIED.
 - **pytest** (`>=8`, extra `dev`) — the suite. License: MIT, the `LICENSE` in pytest 9.2.0's wheel, read 2026-12-06.
 - **coverage** (`>=7.10`, extra `dev`) — what the suite covers. License: Apache-2.0, the `LICENSE.txt` and `NOTICE.txt` in coverage 7.18.0's wheel, read 2026-12-06.
 - **pyyaml** (`>=6`, extra `test`) — what wl-xsavefile's readers need in order to import, and how `tests/test_skeleton.py` reads `wl.yaml`. License: MIT, the `LICENSE` in PyYAML 6.0.4's wheel, read 2026-12-06.
+- **h5py** (`>=3`, extra `test`) — what wl-xsavefile's NWB reader needs in order to open a file; in production it comes with wl-xsavefile, installed beside this package. License: BSD-3-Clause, the `LICENSE` and `licenses/` (HDF5 and others, BSD-style) in h5py 3.16.0's wheel, read 2026-12-25.
 
 ## Lab packages (checkouts, not installed by `pip install -e .`)
 

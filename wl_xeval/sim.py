@@ -4,9 +4,9 @@
 wl-xcon's fuzzed sessions nor its reference sessions carry an eye tracker's recording, so they have
 no offline detections, and wl-xeval reads saccades from wl-xsavefile's detections, never recomputing
 them. `with_synthetic_eye` attaches detections and pupil series whose truth is known exactly, so
-the eye blocks can be tested to the sample. They are wl-xeval's labeled stand-in until wl-xsavefile
-publishes canonical test files with an eye recording: `identity.synthetic` names `"eye"`, and every
-report built on them says so.
+the eye blocks can be tested to the sample. They stand beside wl-xsavefile's frozen
+files with an eye recording (`tests/test_nwb_files.py`), whose truth is not exact, and are labeled:
+`identity.synthetic` names `"eye"`, and every report built on them says so.
 
 **A synthetic session** lays its trials end to end. Each starts with `TRIAL_START`, strobes its go
 `go_s` after its start (none when `go_s` is None), the rig's saccade onset `rig_rt_s` after the go

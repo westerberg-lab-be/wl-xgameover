@@ -14,6 +14,11 @@ task_name`), and `task_notes()` says so, for the report to carry.
 
 **A slice leaves runs out, and names each one** (the plan's Review Focus 2). A run marked bad is
 left out unless asked for, and so is a run not among those selected. Each is an `Exclusion`.
+
+**A slice's trials are its task's own.** Eye-calibration dots shown again partway through a run
+(wl-xcon's interlude) are trials of that run in the record, and no trial of its task: they are in
+none of its conditions, so in no block's counts, and are held apart as `TaskSlice.interludes`, for
+what they are still part of (the fluid the run commanded).
 """
 
 from __future__ import annotations
@@ -82,6 +87,10 @@ class Identity:
 #: array has no places of its own (each eye's are its own), so its four are null.
 ARRAY_COLUMNS = ("trial_number", "target_place", "target_direction_deg", "target_eccentricity_deg", "set_size")
 
+#: The trial column naming the interlude a trial belongs to (`"eye_calibration"`), missing for a
+#: trial of the task. A view whose source knows no interludes has no such column.
+INTERLUDE = "interlude"
+
 #: A trial column holding a setting whose value varied across the session's trials: `setting_<name>`.
 SETTING_PREFIX = "setting_"
 
@@ -148,7 +157,7 @@ def _encoded(value: object) -> str:
     return json.dumps(value, sort_keys=True, default=str)
 
 
-def _as_held(value: object) -> object:
+def as_held(value: object) -> object:
     """A setting's value as a trial column holds it: an object or a list as its JSON text."""
     return _encoded(value) if isinstance(value, (dict, list)) else value
 
@@ -172,7 +181,7 @@ def key_column(trials: Table, name: str, conditions: Mapping[str, Mapping[str, o
         else []
     if not any(setting in constants for constants in held):
         return None
-    return column, Table({column: [_as_held(constants[setting]) if setting in constants else None
+    return column, Table({column: [as_held(constants[setting]) if setting in constants else None
                                    for constants in held]})[column]
 
 
@@ -186,7 +195,7 @@ def split_settings(conditions: Sequence[str], params: Sequence[Mapping[str, obje
     columns: dict[str, list] = {}
     for name in names:
         if len({_encoded(trial[name]) if name in trial else None for trial in params}) > 1:
-            columns[SETTING_PREFIX + name] = [_as_held(trial[name]) if name in trial else None for trial in params]
+            columns[SETTING_PREFIX + name] = [as_held(trial[name]) if name in trial else None for trial in params]
     by_condition: dict[str, list[Mapping[str, object]]] = {}
     for condition, trial in zip(conditions, params, strict=True):
         by_condition.setdefault(condition, []).append(trial)
@@ -234,8 +243,8 @@ class SessionView:
     def for_task(self, task: str, runs: Iterable[int] | None = None,
                  include_marked_bad: bool = False) -> TaskSlice:
         """The task's runs, less those marked bad (unless `include_marked_bad`) and those not in
-        `runs` (when given), each left-out run named as an `Exclusion`; with their trials, and the
-        events inside those trials."""
+        `runs` (when given), each left-out run named as an `Exclusion`; with their trials, an
+        interlude's held apart, and the events inside those trials."""
         selected = None if runs is None else {int(number) for number in runs}
         kept: list[int] = []
         excluded: list[Exclusion] = []
@@ -249,14 +258,19 @@ class SessionView:
             else:
                 kept.append(number)
         trials = self.trials.where(np.isin(self.trials["run_number"], kept))
+        aside = np.array([bool(plain(value)) for value in trials[INTERLUDE]], dtype=bool) if trials.has(INTERLUDE) \
+            else np.zeros(len(trials), dtype=bool)
+        trials, interludes = trials.where(~aside), trials.where(aside)
         events = self.events.where(np.isin(self.events["trial_id"], trials["trial_id"]))
         return TaskSlice(session=self, task=task, run_numbers=tuple(kept), excluded=tuple(excluded),
-                         trials=trials, events=events)
+                         trials=trials, events=events, interludes=interludes)
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class TaskSlice:
-    """One task's part of a session: its runs, those left out, and their trials and events."""
+    """One task's part of a session: its runs, those left out, and their trials and events; and,
+    apart, the trials of the eye-calibration interludes shown in those runs (None when the slice
+    was made without asking)."""
 
     session: SessionView
     task: str
@@ -264,6 +278,7 @@ class TaskSlice:
     excluded: tuple[Exclusion, ...]
     trials: Table
     events: Table
+    interludes: Table | None = None
 
     def setting(self, name: str) -> np.ndarray:
         """Each trial's value of setting `name`: its own `setting_<name>`, else its condition's

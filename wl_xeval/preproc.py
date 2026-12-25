@@ -7,12 +7,23 @@ never when this module is imported: wl-xsavefile is a checkout, not an installed
 `open_nwb` must raise its own error, not an `ImportError`. `tests/test_preproc.py` holds every
 other module to this, with the parser.
 
-**`open_nwb` is the production entry, and it refuses until it has a reader.** wl-xsavefile
-publishes no NWB reader yet: its `nwb-session` artifact is `stability: planned`, and its `wl.yaml`
-says nothing should be built against the file's structure. The spec says to read through
-wl-xsavefile's published readers, never by guessing the layout. So `open_nwb` raises
-`ReaderUnpublished`, naming the ask (P1 in `docs/pending-wl-xsavefile-amendments.md`), until one is
-published.
+**`open_nwb` is the production entry**, through wl-xsavefile's published reader (`nwb/read.py`,
+its `nwb-reader` artifact), which reads every layout it has a branch for (1 to 6 at the pin) and
+refuses any other file. Its refusal comes out as `ReadRefused` here, with its own message, so no
+caller names wl-xsavefile's; `nwb_datetime` reads a file's date alone. What the mapping settles:
+
+- **The trial's outcome is the rig's word** (`rig_outcome`) where the file has it, else the word the
+  stream strobed, whose vocabulary is shorter (an aborted trial's reason is not in it), with a note.
+- **A session with the rig's trial record and no controls table made no controls** (the table is
+  absent then, by the layout), so the view's is empty; one without the record knows nothing of
+  them, and the view's is None. So for the parameter changes.
+- **A text column's `''` is a missing value**, and a setting's is read from its JSON text.
+- **The events are the stream's plain codes**: a row whose code introduces a payload (an `Escape`:
+  a trial's number, a block's, a run's) is no event of a task, as in `read_rig_session`.
+- **The pupil is OpenIris's `PupilWidth`, in camera pixels**, or wl-xeyes' `pupil_mm`: an
+  engineering default, since no document says which of OpenIris's two sizes is the pupil's. It is
+  the column wl-xsavefile itself matches to the tracker's analog pupil (`timebase/analog_copy.py`).
+  A width of 0 is no pupil found (`eye/ohdpi.py`), so it is read as missing.
 
 **`read_rig_session` reads a wl-xcon session folder through wl-xsavefile's own DB-free readers**,
 for tests and sample reports: `events.rigruns.read_rig_runs`, `events.rigtrials.read_rig_trials`
@@ -30,6 +41,8 @@ branch at `f9be72dd`); its training records are timed by `events.rigtiming`, as 
   stream, never by time (a fuzzed session stamps many words with one instant). -1 outside every
   trial. A trial's block, and a block's run, are found the same way.
 - **The trial's outcome is the rig's word** (`trials.jsonl`), and `rig_outcome` equals it.
+- **A trial of an eye-calibration interlude** (`interlude`, "eye_calibration") is no trial of the task
+  it interrupted, so no setting or condition is read from it, as in the file.
 - `identity.source` is `"rig_record"`, and every report built from one says so (the plan's Global
   Constraints: only canonical NWB files are analyzed in production).
 """
@@ -40,11 +53,14 @@ import datetime as dt
 import importlib
 import json
 import math
+from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 
+import numpy as np
+
 from wl_xeval import session
-from wl_xeval.session import Identity, SessionView, split_settings
+from wl_xeval.session import EyeView, Identity, SessionView, split_settings
 from wl_xeval.table import Table
 
 #: wl-xsavefile's import name, written here and nowhere else.
@@ -60,7 +76,8 @@ BLOCK_COLUMNS = ("block_id", "run_number", "block_type", "start_s", "stop_s", "n
 #: `eased` is 1 where the trial's line names a setting a person's live change eased (wl-xcon's C3;
 #: the rig leaves such a trial out of its bar to move up), else 0, a line that does not say too.
 TRIAL_COLUMNS = ("trial_id", "run_number", "block_id", "block_type", "start_s", "stop_s", "outcome", "rig_outcome",
-                 "trial_kind", "stepped", "condition", "fluid_ml", "shaping", "eased", *session.ARRAY_COLUMNS)
+                 "trial_kind", "stepped", "condition", "fluid_ml", "shaping", "eased", session.INTERLUDE,
+                 *session.ARRAY_COLUMNS)
 #: The training records' columns. `run_number` is the session's run the row names (wl-xcon's run
 #: index, read as each trial's is), -1 for none; a change's `kind` and `change` (the act it belongs
 #: to, None where not recorded) are read from its stored line by wl-xsavefile's `change_fields`, under
@@ -71,8 +88,19 @@ CHANGE_COLUMNS = ("time_s", "sequence", "name", "was", "now", "run_index", "run_
                   "kind", "change")
 
 
-class ReaderUnpublished(RuntimeError):
-    """wl-xsavefile publishes no reader for what was asked of it yet."""
+EVENT_COLUMNS = ("time_s", "code", "trial_id")
+DETECTION_COLUMNS = ("start_s", "stop_s", "label", "amplitude_deg", "peak_velocity_deg_s", "direction_deg",
+                     "end_x_deg", "end_y_deg", "end_eccentricity_deg", "end_polar_deg", "flagged")
+VALIDITY_COLUMNS = ("start_s", "stop_s", "label")
+#: The file's names for the view's, where they differ.
+_FILE_NAMES = {"start_s": "start_time", "stop_s": "stop_time", "time_s": "session_time", "timed_by": "time_source",
+               "name": "setting"}
+#: Each pupil column this package reads, by the series' columns: its name, and the unit as reported.
+PUPIL_COLUMNS = {"PupilWidth": "pixels (OpenIris's PupilWidth)", "pupil_mm": "mm"}
+
+
+class ReadRefused(RuntimeError):
+    """wl-xsavefile's reader refused the file; the message is its own."""
 
 
 def _reader(module: str) -> ModuleType:
@@ -80,11 +108,203 @@ def _reader(module: str) -> ModuleType:
     return importlib.import_module(PREPROC + "." + module)
 
 
+def _refusing(call: str, path: Path, *args: object):
+    """The reader's `call` on `path`, its refusal raised as this module's."""
+    reader = _reader("nwb.read")
+    try:
+        return getattr(reader, call)(Path(path), *args)
+    except reader.ReadRefused as refused:
+        raise ReadRefused(str(refused)) from refused
+
+
+def nwb_datetime(path: Path) -> dt.datetime:
+    """The session's start the canonical NWB file at `path` names, in UTC, and nothing else read."""
+    return _refusing("read_identity", path).session_datetime
+
+
+def _texts(values) -> list[str | None]:
+    """A text column's values, `''` as None."""
+    return [str(value) or None for value in values]
+
+
+def _json(values) -> list[object]:
+    """A JSON column's values, `''` as None."""
+    return [json.loads(str(value)) if str(value) else None for value in values]
+
+
+def _optional(table: Mapping[str, np.ndarray], name: str, n: int) -> list[object]:
+    """A column the layout lets a file lack: its values, a text column's `''` as None; None for
+    every row without it."""
+    if name not in table:
+        return [None] * n
+    values = table[name]
+    return _texts(values) if values.dtype.kind in "US" else values.tolist()
+
+
+def _named(table: Mapping[str, np.ndarray], columns: tuple[str, ...]) -> Table:
+    """`columns` of a file's table, under the view's names, a text column's `''` as None."""
+    n = len(next(iter(table.values())))
+    return Table({name: _optional(table, _FILE_NAMES.get(name, name), n) for name in columns})
+
+
+def _nwb_runs(runs: Mapping[str, np.ndarray]) -> Table:
+    return _named(runs, RUN_COLUMNS)
+
+
+def _nwb_trials(held) -> tuple[Table, list[str]]:
+    """The trials table, and the notes on it."""
+    trials, blocks = held.trials, held.blocks
+    n = len(trials["trial_id"])
+    types = {} if blocks is None else dict(zip(blocks["block_number"].tolist(), _texts(blocks["block_type"]),
+                                               strict=True))
+    strobed, rig = _texts(trials["outcome"]), _optional(trials, "rig_outcome", n)
+    notes = []
+    if (unsaid := sum(word is None for word in rig)):
+        notes.append(f"{unsaid} of {n} trials have no outcome in the rig's record, so theirs is the one strobed, "
+                     f"which does not say why a trial was aborted")
+    fluid = _optional(trials, "fluid_ml", n)
+    columns = {
+        "trial_id": trials["trial_id"], "run_number": trials["run_number"], "block_id": trials["block_id"],
+        "block_type": [types.get(block) for block in trials["block_id"].tolist()],
+        "start_s": trials["start_time"], "stop_s": trials["stop_time"],
+        "outcome": [word if word is not None else own for word, own in zip(rig, strobed, strict=True)],
+        "rig_outcome": rig, "trial_kind": _optional(trials, "trial_kind", n),
+        "stepped": trials["stepped"] if "stepped" in trials else np.full(n, -1),
+        "condition": trials["condition"].astype(object), "fluid_ml": fluid,
+        "shaping": _optional(trials, "shaping", n),
+        "eased": np.array([value is not None for value in _optional(trials, "eased", n)], dtype=np.int64),
+        session.INTERLUDE: _optional(trials, session.INTERLUDE, n), "trial_number": trials["trial_id"],
+    }
+    arrays = nwb_array_columns(trials["trial_id"], _rows(held.stimuli), _rows(held.stimulus_objects))
+    columns |= {name: [row[name] for row in arrays] for name in session.ARRAY_COLUMNS[1:]}
+    columns |= {session.SETTING_PREFIX + name: [session.as_held(value) for value in values]
+                for name, values in _settings_columns(trials).items()}
+    return Table(columns), notes
+
+
+def _rows(table: Mapping[str, np.ndarray] | None) -> list[dict[str, object]]:
+    if table is None:
+        return []
+    return [dict(zip(table, row, strict=True)) for row in zip(*(table[name].tolist() for name in table), strict=True)]
+
+
+def _nwb_blocks(blocks: Mapping[str, np.ndarray] | None) -> Table:
+    if blocks is None:
+        return Table.from_rows([], columns=BLOCK_COLUMNS)
+    return _named({"block_id": blocks["block_number"], **blocks}, BLOCK_COLUMNS)
+
+
+def _nwb_events(events: Mapping[str, np.ndarray]) -> Table:
+    """The plain codes, in the stream's order, each with the trial it sits in."""
+    escapes = [int(code) for code in _reader("contracts.events").Escape]
+    order = np.argsort(events["stream_index"], kind="stable")
+    order = order[~np.isin(events["code"][order], escapes)]
+    return Table({"time_s": events["start_time"][order], "code": events["code"][order],
+                  "trial_id": events["in_trial"][order]})
+
+
+def _nwb_records(held) -> tuple[Table | None, Table | None]:
+    """The controls and the parameter changes: without the table, none made when the file has the
+    rig's trial record, and None, not known, when it has not."""
+    recorded = "rig_outcome" in held.trials
+    #: The file names no run index of the rig's own and no code a row strobed.
+    own = ("run_index", "event_code")
+    controls = tuple(name for name in CONTROL_COLUMNS if name not in own)
+    changes = tuple(name for name in CHANGE_COLUMNS if name not in own)
+    out = []
+    for table, columns in ((held.controls, controls), (held.parameter_changes, changes)):
+        if table is None:
+            out.append(Table.from_rows([], columns=columns) if recorded else None)
+            continue
+        if "sequence" in table:  # -1 for a change that strobed nothing, which has none
+            table = {**table, "sequence": np.where(table["sequence"] == -1, np.nan, table["sequence"])}
+        out.append(_named(table, columns))
+    return tuple(out)
+
+
+def _settings_columns(trials: Mapping[str, np.ndarray]) -> dict[str, list[object]]:
+    """Each setting that varied across the file's trials: its value on each, None where it has none."""
+    found = {}
+    for name in sorted(name for name in trials if name.startswith(session.SETTING_PREFIX)):
+        values = trials[name]
+        found[name.removeprefix(session.SETTING_PREFIX)] = (
+            [_missing(value) for value in values.tolist()] if values.dtype.kind == "f" else _json(values))
+    return found
+
+
+def _nwb_conditions(held) -> dict[str, dict[str, object]]:
+    """Each condition's settings that are one value on every one of its trials, as `split_settings`
+    makes them. The file's own `settings` are over the trials where the value was the condition's,
+    so a setting that varied is read from the trials' columns instead; one that never varied but was
+    drawn or held by a person on some trials is read from the file's summary of those (`drawn`,
+    `live`), whose one value it is."""
+    table, trials = held.conditions, held.trials
+    if table is None:
+        return {}
+    varied = _settings_columns(trials)
+    aside = _optional(trials, session.INTERLUDE, len(trials["trial_id"]))
+    rows: dict[str, list[int]] = {}
+    for row, (condition, interlude) in enumerate(zip(trials["condition"].tolist(), aside, strict=True)):
+        if interlude is None:
+            rows.setdefault(condition, []).append(row)
+    out = {}
+    for entry in _rows(table):
+        settings = {}
+        for summary in ("live", "drawn"):
+            for name, said in (json.loads(entry.get(summary) or "null") or {}).items():
+                one = said["values"][:1] if "values" in said else [said[key] for key in ("min", "from") if key in said]
+                settings |= {name: value for value in one}
+        settings |= json.loads(entry["settings"] or "null") or {}
+        settings = {name: value for name, value in settings.items() if name not in varied}
+        for name, values in varied.items():
+            own = [values[row] for row in rows.get(entry["condition"], [])]
+            if own and None not in own and all(value == own[0] for value in own):
+                settings[name] = own[0]
+        out[entry["condition"]] = settings
+    return out
+
+
+def _nwb_pupil(path: Path, held) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], str]:
+    """Each eye's pupil, one number a sample, and its unit ("" with no series)."""
+    pupil, unit = {}, ""
+    for eye in ("left", "right"):
+        info = held.series.get(f"pupil_{eye}")
+        if info is None:
+            continue
+        column = next(name for name in PUPIL_COLUMNS if name in info.columns)
+        series = _refusing("read_series", path, info.name)
+        values = np.asarray(series.values, dtype=np.float64).reshape(len(series.times), -1)
+        values = values[:, series.columns.index(column)]
+        pupil[eye] = (np.asarray(series.times, dtype=np.float64), np.where(values > 0, values, np.nan))
+        unit = PUPIL_COLUMNS[column]
+    return pupil, unit
+
+
+def _nwb_eye(path: Path, held) -> EyeView | None:
+    """The file's eye data, None when it has none of any kind."""
+    if not (held.detections or held.validity or held.series):
+        return None
+    pupil, unit = _nwb_pupil(path, held)
+    return EyeView(detections={key: _named(table, DETECTION_COLUMNS) for key, table in held.detections.items()},
+                   pupil=pupil, pupil_unit=unit,
+                   validity={eye: _named(table, VALIDITY_COLUMNS) for eye, table in held.validity.items()})
+
+
 def open_nwb(path: Path) -> SessionView:
-    """The canonical NWB file at `path`, through wl-xsavefile's published reader. None is published
-    yet, so this refuses (ask P1)."""
-    raise ReaderUnpublished("wl-xsavefile publishes no NWB reader yet; asked as P1 in "
-                            "docs/pending-wl-xsavefile-amendments.md")
+    """The canonical NWB file at `path`, through wl-xsavefile's published reader; `ReadRefused`
+    when the reader refuses it."""
+    held = _refusing("read_session", path)
+    said = held.identity
+    trials, notes = _nwb_trials(held)
+    controls, changes = _nwb_records(held)
+    identity = Identity(
+        identifier=said.identifier, subject=said.subject, session_id=said.session_id,
+        session_datetime=said.session_datetime, rig=said.rig, montage_id=said.montage_id,
+        activation_id=said.activation_id, supersedes_activation_id=said.supersedes_activation_id,
+        demo=said.demo is not None, source="nwb")
+    return SessionView(identity=identity, runs=_nwb_runs(held.runs), blocks=_nwb_blocks(held.blocks), trials=trials,
+                       conditions=_nwb_conditions(held), events=_nwb_events(held.task_events), controls=controls,
+                       parameter_changes=changes, eye=_nwb_eye(path, held), notes=tuple(notes))
 
 
 def _words(path: Path) -> tuple[list[tuple[float, int]], list[str]]:
@@ -176,8 +396,7 @@ def nwb_array_columns(trial_ids, stimuli, objects) -> list[dict[str, object]]:
     columns in `nwb/rig_record.py` at `aa743b5`): the one `show` entry of a trial with objects
     drawn once (`eye` ""), its `target` (-1 for none), each object's `polar_deg` and
     `eccentricity_deg` (NaN for none) and, where the session writes it, `drawn` (1, 0, -1 for not
-    known). The NWB half of `read_rig_session`'s columns, which `open_nwb` reads with once
-    wl-xsavefile publishes its reader (ask P1); a test holds the two halves to one answer."""
+    known). The NWB half of `read_rig_session`'s columns; a test holds the two halves to one answer."""
     rows = [dict(row) for row in objects]
     says_drawn = any("drawn" in row for row in rows)
     placed: dict[tuple[int, int], list[dict]] = {}
@@ -243,12 +462,15 @@ def read_rig_session(session_dir: Path, subject: str, *, identifier: str) -> Ses
                      "outcome": trial.outcome, "rig_outcome": trial.outcome, "trial_kind": trial.trial_kind,
                      "stepped": -1 if trial.stepped is None else int(trial.stepped), "condition": trial.condition,
                      "fluid_ml": trial.fluid_ml, "shaping": trial.shaping, "eased": int(bool(trial.eased)),
+                     session.INTERLUDE: trial.interlude,
                      "trial_number": trial.number,
                      **_rig_array(trial.stimuli, says_drawn)})
-        conditions.append(trial.condition)
-        params.append(trial.params)
+        if trial.interlude is None:
+            conditions.append(trial.condition)
+            params.append(trial.params)
     settings, constants = split_settings(conditions, params)
-    for position, row in enumerate(rows):
+    own = [row for row in rows if row[session.INTERLUDE] is None]
+    for position, row in enumerate(own):
         row.update({name: values[position] for name, values in settings.items()})
     trials = Table.from_rows(rows, columns=[*TRIAL_COLUMNS, *settings])
 

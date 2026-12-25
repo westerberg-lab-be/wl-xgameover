@@ -7,14 +7,15 @@ The consumer is wl-xsavefile's P3, the behaviour job (accepted 2026-12-07; its d
     wlxe run --nwb FILE --xtasks CHECKOUT --reports TREE [--task NAME --runs N,M]
              --commit SHA --xtasks-commit SHA --library BIB
 
-and reads: exit 3 as `ReaderUnpublished`; the commits and the library it passes; each file's bound,
+and reads: exit 5 as its reader's refusal, with the line that says it; the commits and the library it passes; each file's bound,
 `x-max-bytes`, from the exported schemas; `manifest.json`'s per-task status rows; and the
 identifier's lock, which it takes again after `wlxe` exits to copy the tree. **Changing any of these
 is an ask of wl-xsavefile**, never a change made here alone: each test names P3 as its consumer.
 
-Every run here goes through `cli.main`, the command they run, on a synthetic file read as if
-wl-xsavefile published its NWB reader (`preproc.open_nwb` patched), and the files are read as the
-raw JSON they read, not through this package's models.
+Every run here goes through `cli.main`, the command they run, and the files are read as the raw JSON
+they read, not through this package's models. The refusals are the reader's own, of real files; the
+rest run on a synthetic file (`preproc.open_nwb` patched), and `tests/test_nwb_files.py` runs the
+whole command on wl-xsavefile's frozen NWB files.
 """
 
 from __future__ import annotations
@@ -46,8 +47,8 @@ def _clean_spies():
 
 @pytest.fixture
 def file(monkeypatch, tmp_path):
-    """A canonical file of four runs, each its own task, read as if wl-xsavefile published its reader,
-    with the test blocks registered. The view."""
+    """A canonical file of four runs, each its own task, a synthetic view in the reader's place, with
+    the test blocks registered. The view."""
     view = synthetic_session([SimTrial("correct"), SimTrial("error", run=2), SimTrial("correct", run=3),
                               SimTrial("correct", run=4)])
     rows = view.runs.rows()
@@ -77,21 +78,47 @@ def _rows(folder: Path) -> dict[str, dict]:
     return {row["task"]: row for row in _manifest(folder)["tasks"]}
 
 
-# Consumer: wl-xsavefile's P3. Its job maps exit 3 to an error naming P1 ("wl-xeval cannot read this
-# file: wl-xsavefile publishes no NWB reader yet"), and any other non-zero exit to an error with
-# stderr's tail. So 3 means ReaderUnpublished and nothing else, and nothing is written with it.
-def test_exit_3_is_reader_unpublished_and_nothing_else(tmp_path, monkeypatch, capsys):
-    def unpublished(path):
-        raise preproc.ReaderUnpublished("no reader for this")
+# Consumer: wl-xsavefile's P3. Its job (`behaviour/run.py`) maps exit 5 to its own error, whose reason
+# it cuts from the last stderr line starting `wlxe run: the reader refused `: the file up to the
+# first ": ", then the reader's own message. So the code and the line are held word for word, 5
+# means that and nothing else, and nothing is written with it.
+def test_exit_5_and_its_line_say_the_reader_refused_the_file(tmp_path, preproc_root, capsys):
+    import h5py
 
-    monkeypatch.setattr(preproc, "open_nwb", unpublished)
-    assert cli.main(_argv(tmp_path)) == 3
-    assert cli.main(["rerun", *_argv(tmp_path)[1:]]) == 3
-    assert "no reader for this" in capsys.readouterr().err
+    with h5py.File(tmp_path / "file.nwb", "w") as made:
+        made["identifier"] = "sim.2027-01-04_01.montage-0.activation-0"
+    message = ("sim.2027-01-04_01.montage-0.activation-0: no layout number (/processing/wl_xsavefile/file_identity or "
+               "/processing/wl_xpreproc/file_identity): a file built before layout 1 is not read; rebuild it")
+    reader = preproc._reader("nwb.read")
+    with pytest.raises(reader.ReadRefused) as own:
+        reader.read_session(tmp_path / "file.nwb")
+    assert str(own.value) == message
+    assert cli.main(_argv(tmp_path)) == 5
+    out = capsys.readouterr()
+    assert out.err == f"wlxe run: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
+    assert out.out == "" and not (tmp_path / "reports").exists()
+    assert cli.main(["rerun", *_argv(tmp_path)[1:]]) == 5
+    assert capsys.readouterr().err == f"wlxe rerun: the reader refused {tmp_path / 'file.nwb'}: {message}\n"
     assert not (tmp_path / "reports").exists()
 
-    # A file read whose report cannot be written is 1, and a usage error 2: never 3.
+
+def test_a_refusal_is_one_line_and_exit_5_means_nothing_else(tmp_path, monkeypatch, capsys):
+    def refuses(path):
+        raise preproc.ReadRefused("one: two\n  three")
+
+    monkeypatch.setattr(preproc, "open_nwb", refuses)
+    assert cli.main(_argv(tmp_path)) == 5
+    assert capsys.readouterr().err == f"wlxe run: the reader refused {tmp_path / 'file.nwb'}: one: two three\n"
+
+    # A file that is no HDF5 file, or is not there, is no refusal, and neither is a report that cannot be
+    # written: 1. A usage error is 2.
+    def broken(path):
+        raise OSError("not an HDF5 file")
+
+    monkeypatch.setattr(preproc, "open_nwb", broken)
+    assert cli.main(_argv(tmp_path)) == 1
     monkeypatch.setattr(preproc, "open_nwb", lambda path: synthetic_session([SimTrial("correct")]))
+    monkeypatch.setattr(preproc, "nwb_datetime", lambda path: None)
 
     def cannot(*args, **kwargs):
         raise RuntimeError("nothing could be written")
@@ -99,6 +126,7 @@ def test_exit_3_is_reader_unpublished_and_nothing_else(tmp_path, monkeypatch, ca
     monkeypatch.setattr(runner, "run", cannot)
     assert cli.main(_argv(tmp_path)) == 1
     assert cli.main(["rerun", *_argv(tmp_path)[1:]]) == 1
+    assert "the reader refused" not in capsys.readouterr().err
     assert cli.main(_argv(tmp_path, "--runs", "x")) == 2
 
 

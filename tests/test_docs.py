@@ -11,7 +11,7 @@ code block or a code span, is never a citation.
 that pin pandoc's behavior, are there. A fix made there is not made here unless it is copied.
 
 The asks are `docs/pending-*-amendments.md` (the plan's "The asks of other repositories", T1). Each
-ask is a `## ` heading starting with its ID, in the plan's order, so `ReaderUnpublished` (T2) can
+ask is a `## ` heading starting with its ID, in the plan's order, so code and tests can
 name "P1" and a reader can grep it.
 """
 

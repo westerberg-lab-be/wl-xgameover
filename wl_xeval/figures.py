@@ -128,6 +128,7 @@ LABELS: dict[str, str] = {
     "fluid_commanded_ml": "Fluid commanded",
     "fluid_trials_ml": "Fluid commanded on trials",
     "fluid_manual_ml": "Fluid commanded by hand",
+    "fluid_other_ml": "Fluid commanded on no trial",
     "trials_per_min": "Trial rate",
 }
 #: A trial column holding a setting that varied: `setting_<name>`, shown by its setting's name.

@@ -4,7 +4,7 @@ Each wl-xtasks task's base analyses, run on a session once wl-xsavefile has writ
 NWB file. Shared analysis blocks, which a task picks and declares beside its own code with the
 expectations its results should meet, write a report folder of numbers, figures, expectations met
 or not, and flags against the animal's recent sessions, for wl.works to show. Behavior first; the
-neural blocks follow once wl-xsavefile publishes its ephys reader.
+neural blocks follow once wl-xsavefile reads ephys.
 
 **Status: scaffolded.** The package imports and holds nothing else yet. Where the build is lives in
 `docs/CHECKPOINT.md`; the design is `docs/superpowers/specs/2026-12-06-base-analyses-design.md`

@@ -18,13 +18,13 @@ summary: >-
   declares beside its own code, with the expectations its results should meet.
   It writes a report folder of numbers, figures, expectations met or not, and
   flags against the animal's recent sessions, for wl.works to show. Behavior
-  first; the neural blocks follow once wl-xsavefile publishes its ephys reader.
+  first; the neural blocks follow once wl-xsavefile reads ephys.
 
 status:
   phase: >-
-    Build 1 done on its branch, unmerged: the behavior blocks are built and
-    run only on rig-record sessions until wl-xsavefile publishes its NWB
-    reader (P1); the neural blocks are gated. This block is kept short on
+    Build 1 done on its branch, unmerged: the behavior blocks run on
+    wl-xsavefile's canonical NWB files (its layouts 1 to 6) and on rig-record
+    sessions; the neural blocks are gated. This block is kept short on
     purpose; where the build is lives in docs/CHECKPOINT.md.
   next: >-
     See docs/CHECKPOINT.md and docs/backlog.md; this file does not track them.

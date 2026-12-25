@@ -25,7 +25,7 @@ preprocessing or the record.
 
 ## P1. A published NWB reader
 
-**Status:** sent 2026-12-06; delivered 2026-12-09 on wl-xpreproc main f2cec1a (`wl_xpreproc/nwb/read.py`: `layout_of`, `read_identity`, `read_session`, `read_series`; layout 1 only; anything unstamped raises `ReadRefused`). Published as `nwb-reader`, with `nwb-session` provisional. Wiring it is XE-019.
+**Status:** sent 2026-12-06; delivered 2026-12-09 on wl-xpreproc main f2cec1a (`wl_xpreproc/nwb/read.py`: `layout_of`, `read_identity`, `read_session`, `read_series`; layout 1 only; anything unstamped raises `ReadRefused`). Published as `nwb-reader`, with `nwb-session` provisional. **Used since 2026-12-25** by `preproc.open_nwb`, on layouts 1 to 6 (its main 8d26465b).
 
 **What is asked.** A module that opens a canonical NWB file and returns plain data, for example
 `wl_preproc/nwb/read.py`. It should be importable without DataJoint, spikeinterface or numba, and published in
@@ -58,7 +58,7 @@ report built that way says its source is `"rig_record"`.
 
 ## P2. Test files
 
-**Status:** delivered 2026-12-09 on wl-xpreproc main (frozen in 4fd7715): `docs/fixtures/nwb/v1/<case>/` (one `.nwb`, `expected.json`, `inputs.json` each), published as `nwb-test-files` (stable). The grafted cases carry pupils but no gaze. Read them in XE-019.
+**Status:** delivered 2026-12-09 on wl-xpreproc main (frozen in 4fd7715): `docs/fixtures/nwb/v1/<case>/` (one `.nwb`, `expected.json`, `inputs.json` each), published as `nwb-test-files` (stable). The grafted cases carry pupils but no gaze. **Read since 2026-12-25** by `tests/test_nwb_files.py`, every case of `v1/` to `v6/`.
 
 **Status:** sent 2026-12-06
 
@@ -86,7 +86,8 @@ offline detections. wl-xeval attaches synthetic detections and pupil traces with
 
 **Status:** sent 2026-12-06; accepted 2026-12-07 (wl-xpreproc's design
 `docs/superpowers/specs/2026-12-07-behaviour-job-design.md` on its branch `spec/behaviour-job`,
-`998507a`). What it relies on from `wlxe` (exit 3 for `ReaderUnpublished`; `--commit`,
+`998507a`). What it relies on from `wlxe` (exit 5 and its one line for a file its reader
+refuses, exit 3 for `ReaderUnpublished` before 2026-12-25; `--commit`,
 `--xtasks-commit` and `--library`; `x-max-bytes` in the exported schemas; `manifest.json`'s per-task
 status rows; the identifier's lock) is pinned by `tests/test_xsavefile_contract.py`: changing any
 of it is an ask of them. Their ask of us, whether a side tree's report can read the live tree's

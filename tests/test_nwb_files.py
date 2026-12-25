@@ -1,0 +1,295 @@
+"""wl-xsavefile's frozen NWB files, read by `preproc.open_nwb` and analyzed by `wlxe run`.
+
+The files are wl-xsavefile's `docs/fixtures/nwb/v<layout>/<case>/`, one `.nwb` with the
+`expected.json` its own reader gave when it was frozen, and never edited. Every layout its reader
+accepts has a folder, and every file in every one is read here, so a layout this package cannot
+read fails here. Four cases are grafted from wl-xcon sessions and hold the rig's record beside the
+file: the two paths, the file and the record, are held to one answer on them.
+
+CI requires the checkout (`WLXE_REQUIRE_XSAVEFILE`), so none of this is skipped there."""
+
+from __future__ import annotations
+
+import collections
+import dataclasses
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from _blocks import declare
+
+from wl_xeval import cli, preproc, session
+
+#: Every frozen case, by layout. A new one is added here when the pin moves to it.
+CASES = {
+    1: ("demo", "eye", "fuzz-blfo8er8", "fuzz-dmpt52j8", "fuzz-mqar0dl2", "reference", "reference-replaced",
+        "two-montages-m1", "two-montages-m2"),
+    2: ("kiosk-day",), 3: ("xeyes",), 4: ("xeyes-relabelled",), 5: ("rewards",), 6: ("eye-maps",)}
+ALL = [(layout, case) for layout, cases in CASES.items() for case in cases]
+#: The cases grafted from a wl-xcon session, whose record is beside the file.
+GRAFTED = ("fuzz-blfo8er8", "fuzz-dmpt52j8", "fuzz-mqar0dl2", "reference")
+
+
+@pytest.fixture(scope="module")
+def frozen(preproc_root) -> Path:
+    return preproc_root / "docs" / "fixtures" / "nwb"
+
+
+def _file(frozen: Path, layout: int, case: str) -> Path:
+    (found,) = (frozen / f"v{layout}" / case).glob("*.nwb")
+    return found
+
+
+def _expected(frozen: Path, layout: int, case: str) -> dict:
+    return json.loads((frozen / f"v{layout}" / case / "expected.json").read_text(encoding="utf-8"))
+
+
+def test_every_layout_the_reader_accepts_has_its_files_here(frozen):
+    held = {(int(path.parent.parent.name[1:]), path.parent.name) for path in frozen.glob("v*/*/expected.json")}
+    assert held == set(ALL)
+    # The layouts its reader has a branch for: each has its published declaration.
+    accepted = set(preproc._reader("nwb.read")._BRANCHES)
+    assert accepted == set(CASES) == {int(path.stem.removeprefix("layout-")) for path in frozen.glob("layout-*.json")}
+
+
+@pytest.mark.parametrize("layout, case", ALL)
+def test_every_frozen_file_reads_as_its_own_reader_says(frozen, layout, case):
+    path, expected = _file(frozen, layout, case), _expected(frozen, layout, case)
+    view = preproc.open_nwb(path)
+    said, rows = expected["identity"], expected["rows"]
+    assert view.identity.source == "nwb" and view.identity.synthetic == ()
+    for name in ("identifier", "subject", "session_id", "rig", "montage_id", "activation_id",
+                 "supersedes_activation_id"):
+        assert getattr(view.identity, name) == said[name], name
+    assert view.identity.demo is (said["demo"] is not None)
+    assert view.identity.session_datetime.isoformat() == said["session_datetime"]
+    # The date alone, as `rerun` reads it, is the same instant.
+    assert preproc.nwb_datetime(path) == view.identity.session_datetime
+
+    assert (len(view.runs), len(view.trials), len(view.blocks)) == (rows["runs"], rows["trials"], rows["blocks"])
+    assert len(view.conditions) == rows["conditions"]
+    for held, name in ((view.controls, "controls"), (view.parameter_changes, "parameter_changes")):
+        assert len(held) == rows.get(name, 0), name  # every file holds the rig's trial record: none made, not unknown
+    assert view.trials.columns[:len(preproc.TRIAL_COLUMNS)] == preproc.TRIAL_COLUMNS
+    assert view.runs.columns == preproc.RUN_COLUMNS and view.blocks.columns == preproc.BLOCK_COLUMNS
+    # Every trial has its instants, its run, an outcome and its block's type; every task is named.
+    assert np.isfinite(view.trials["start_s"]).all() and (view.trials["stop_s"] > view.trials["start_s"]).all()
+    assert set(view.trials["run_number"].tolist()) <= set(view.runs["run_number"].tolist())
+    assert all(isinstance(word, str) and word for word in view.trials["outcome"])
+    assert all(isinstance(word, str) and word for word in view.trials["block_type"])
+    assert view.tasks() and view.task_notes() == ()
+    # Every trial's own markers are inside it.
+    contract = preproc._reader("contracts.events")
+    starts = view.events["trial_id"][view.events["code"] == contract.Marker.TRIAL_START]
+    assert sorted(starts.tolist()) == sorted(view.trials["trial_id"].tolist())
+    assert not set(view.events["code"].tolist()) & {int(code) for code in contract.Escape}
+
+    detections = {name.removeprefix("detections/") for name in rows if name.startswith("detections/")}
+    if view.eye is None:
+        assert not detections and not expected["series"]
+        return
+    assert {f"{detector}/{trace}" for detector, trace in view.eye.detections} == detections
+    for (detector, trace), table in view.eye.detections.items():
+        assert table.columns == preproc.DETECTION_COLUMNS
+        assert len(table) == rows[f"detections/{detector}/{trace}"]
+    assert {f"pupil_{eye}": len(times) for eye, (times, _) in view.eye.pupil.items()} == expected["series"]
+    for times, values in view.eye.pupil.values():
+        assert times.shape == values.shape and (np.diff(times) > 0).all()
+        assert (values[np.isfinite(values)] > 0).all() and np.isfinite(values).any()
+
+
+def test_the_pupil_is_one_named_column_in_its_unit(frozen):
+    """OpenIris's `PupilWidth` as the file has it, 0 (none found) as missing; wl-xeyes' `pupil_mm`."""
+    reader = preproc._reader("nwb.read")
+    for layout, case, column, unit in ((1, "eye", "PupilWidth", "pixels (OpenIris's PupilWidth)"),
+                                       (4, "xeyes-relabelled", "pupil_mm", "mm")):
+        path = _file(frozen, layout, case)
+        view = preproc.open_nwb(path)
+        assert view.eye.pupil_unit == unit
+        for eye in ("left", "right"):
+            series = reader.read_series(path, f"pupil_{eye}")
+            own = np.asarray(series.values, dtype=float).reshape(len(series.times), -1)[:, series.columns.index(column)]
+            times, values = view.eye.pupil[eye]
+            assert (times == series.times).all()
+            np.testing.assert_array_equal(values, np.where(own > 0, own, np.nan))
+
+
+def test_a_width_of_zero_is_no_pupil_found(frozen, monkeypatch):
+    path = _file(frozen, 1, "eye")
+    reader = preproc._reader("nwb.read")
+    real = reader.read_series
+
+    def closed(path, name):
+        series = real(path, name)
+        values = np.array(series.values)
+        values[10:20, series.columns.index("PupilWidth")] = 0.0
+        return dataclasses.replace(series, values=values)
+
+    monkeypatch.setattr(reader, "read_series", closed)
+    _, values = preproc.open_nwb(path).eye.pupil["left"]
+    assert np.isnan(values[10:20]).all() and values[20:30].min() > 0
+
+
+def _close(own: list, other: list, name: str) -> None:
+    assert len(own) == len(other)
+    for a, b in zip(own, other, strict=True):
+        assert a == b or a == pytest.approx(b, abs=1e-6), name
+
+
+@pytest.mark.parametrize("case", GRAFTED)
+def test_the_file_and_the_rig_s_record_give_one_view(frozen, case):
+    """Everything but the instants, which the file has from the recording's clock and the record from
+    the rig's, and what each alone knows (wl.works' run ids; the rig's own row numbers)."""
+    file = preproc.open_nwb(_file(frozen, 1, case))
+    record = preproc.read_rig_session(frozen / "v1" / case / "inputs", file.identity.subject, identifier="record")
+    assert file.trials.columns == record.trials.columns
+    for name in file.trials.columns:
+        if name not in ("start_s", "stop_s"):
+            _close([row[name] for row in file.trials.rows()], [row[name] for row in record.trials.rows()], name)
+    assert file.conditions == record.conditions
+    for table, but in (("runs", {"start_s", "stop_s", "works_run_id"}), ("blocks", {"start_s", "stop_s"}),
+                       ("controls", {"time_s", "run_index", "event_code"}),
+                       ("parameter_changes", {"time_s", "run_index", "event_code"})):
+        own, other = getattr(file, table), getattr(record, table)
+        assert set(other.columns) - set(own.columns) <= but, table
+        for name in set(own.columns) - but:
+            assert [row[name] for row in own.rows()] == [row[name] for row in other.rows()], (table, name)
+    # A task's events: the same codes, trial by trial, in the same order.
+    (task,) = file.tasks()
+    for own, other in ((file.for_task(task), record.for_task(task)),):
+        for name in ("code", "trial_id"):
+            assert own.events[name].tolist() == other.events[name].tolist(), name
+        # Every setting of every trial, varying or not, one that a draw held at one value too.
+        names = {name for constants in record.conditions.values() for name in constants} | {
+            name.removeprefix(session.SETTING_PREFIX) for name in record.trials.columns
+            if name.startswith(session.SETTING_PREFIX)}
+        assert names
+        for name in names:
+            assert _plain(own.setting(name)) == _plain(other.setting(name)), name
+
+
+def _plain(values: np.ndarray) -> list:
+    return [None if isinstance(value, float) and math.isnan(value) else value for value in values.tolist()]
+
+
+def test_an_interlude_s_trials_are_in_no_condition_s_count(frozen, tmp_path):
+    """Layout 6's `eye-maps`: 21 trials in one run of `rf_map`, 9 of them the eye-calibration dots
+    shown again partway. The file's own conditions count the other 12."""
+    path = _file(frozen, 6, "eye-maps")
+    view = preproc.open_nwb(path)
+    interludes = [value for value in view.trials[session.INTERLUDE] if value is not None]
+    assert interludes == ["eye_calibration"] * 9 and len(view.trials) == 21
+    task = view.for_task("rf_map")
+    assert (len(task.trials), len(task.interludes)) == (12, 9)
+    conditions = preproc._reader("nwb.read").read_session(path).conditions
+    of_file = dict(zip(conditions["condition"].tolist(), conditions["n_trials"].tolist(), strict=True))
+    assert collections.Counter(task.trials["condition"].tolist()) == of_file
+    assert sum(of_file.values()) == 12
+    assert not set(task.events["trial_id"].tolist()) & set(task.interludes["trial_id"].tolist())
+    # And so in the report: each block's own counts, and the row says what was left out.
+    declare(tmp_path / "xtasks", "rf_map", "behavior_summary", "session_stats")
+    folder = _analyze(path, tmp_path)
+    (row,) = json.loads((folder / "manifest.json").read_text())["tasks"]
+    assert row["status"] == "analyzed"
+    assert any("9 trial(s) of eye-calibration dots shown again partway" in note for note in row["notes"])
+    stats = json.loads((folder / "rf_map" / "session_stats" / "numbers.json").read_text())
+    assert stats["metrics"]["total_trials"] == 12
+    summary = json.loads((folder / "rf_map" / "behavior_summary" / "numbers.json").read_text())
+    assert summary["metrics"]["n_trials"] == 12
+
+
+def _read_as(monkeypatch, path: Path, **changed):
+    """`path` as `open_nwb` reads it when its reader gives `changed` of it instead."""
+    reader = preproc._reader("nwb.read")
+    held = dataclasses.replace(reader.read_session(path), **changed)
+    monkeypatch.setattr(reader, "read_session", lambda _: held)
+    return preproc.open_nwb(path)
+
+
+def test_a_file_without_the_rig_s_record_says_so_and_knows_no_controls(frozen, monkeypatch):
+    path = _file(frozen, 1, "fuzz-mqar0dl2")
+    trials = dict(preproc._reader("nwb.read").read_session(path).trials)
+    strobed = trials["outcome"].tolist()
+    for name in ("rig_outcome", "fluid_ml", "stepped", "eased", "trial_kind", "shaping"):
+        del trials[name]
+    view = _read_as(monkeypatch, path, trials=trials, controls=None, parameter_changes=None, conditions=None,
+                    blocks=None, stimuli=None, stimulus_objects=None, series={})
+    assert view.trials["outcome"].tolist() == strobed
+    assert view.notes == ("9 of 9 trials have no outcome in the rig's record, so theirs is the one strobed, which "
+                          "does not say why a trial was aborted",)
+    assert (view.controls, view.parameter_changes, view.eye, view.conditions) == (None, None, None, {})
+    row = view.trials.rows()[0]
+    assert (row["fluid_ml"], row["stepped"], row["eased"], row["trial_kind"], row["block_type"], row["set_size"]) == (
+        None, -1, 0, None, None, None)
+    assert len(view.blocks) == 0
+
+
+def test_the_rig_s_own_word_is_the_outcome(frozen):
+    """The kiosk day's second trial: the stream's word is `abort`, the rig's says why."""
+    view = preproc.open_nwb(_file(frozen, 2, "kiosk-day"))
+    assert view.trials["outcome"].tolist() == ["correct", "animal_changed", "correct"]
+
+
+def _analyze(path: Path, tmp_path: Path) -> Path:
+    assert cli.main(["run", "--nwb", str(path), "--xtasks", str(tmp_path / "xtasks"),
+                     "--reports", str(tmp_path / "reports")]) == 0
+    (folder,) = (tmp_path / "reports").glob("*/*/")
+    return folder
+
+
+def test_tokens_paid_out_are_in_the_fluid_commanded(frozen, tmp_path):
+    """Layout 5's `rewards`: 0.2, 0.3 and 0.4 mL on three trials' lines, the last holding an
+    exchange's 0.2, and 0.2 mL a person paid out of the tokens held, on no line."""
+    declare(tmp_path / "xtasks", "rf_map", "session_stats")
+    folder = _analyze(_file(frozen, 5, "rewards"), tmp_path)
+    metrics = json.loads((folder / "rf_map" / "session_stats" / "numbers.json").read_text())["metrics"]
+    assert metrics["fluid_trials_ml"] == pytest.approx(0.9) and metrics["fluid_manual_ml"] == 0
+    assert metrics["fluid_other_ml"] == pytest.approx(0.2)
+    assert metrics["fluid_commanded_ml"] == pytest.approx(1.1)
+
+
+EVERY = """
+[[blocks]]
+name = "behavior_summary"
+[[blocks]]
+name = "session_stats"
+[[blocks]]
+name = "outcome_grid"
+[blocks.settings]
+by = ["condition", "block_type"]
+[[blocks]]
+name = "reaction_times"
+[blocks.settings]
+go_code = 32
+[[blocks]]
+name = "eye_dynamics"
+[blocks.settings]
+epochs = { early = { align_code = 32, start_s = 0.0, stop_s = 0.5 }, late = { align_code = 32, start_s = 0.5, stop_s = 1.0 } }
+pupil_baseline = "early"
+"""
+
+
+@pytest.mark.parametrize("layout, case", ALL)
+def test_wlxe_run_reports_on_every_frozen_file(frozen, tmp_path, layout, case):
+    """The whole path on real files, on every layout: blocks reading the trials, the events, the
+    detections, the pupil and the records. Each trial's start stands in for its go, since the
+    synthetic files strobe none."""
+    path = _file(frozen, layout, case)
+    view = preproc.open_nwb(path)
+    for task in view.tasks():
+        declare(tmp_path / "xtasks", task).write_text(
+            f'format = 1\ntask = "{task}"\ntitle = "A test"\ndesigned_by = ["a builder"]\n' + EVERY, encoding="utf-8")
+    folder = _analyze(path, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    assert (manifest["identifier"], manifest["source"]) == (view.identity.identifier, "nwb")
+    assert manifest["demo"] is view.identity.demo
+    assert [row["task"] for row in manifest["tasks"]] == view.tasks()
+    assert {row["status"] for row in manifest["tasks"]} == {"analyzed"}
+    for row in manifest["tasks"]:
+        entries = json.loads((folder / row["report"]).read_text())["blocks"]
+        assert [entry for entry in entries if entry["status"] == "failed"] == []
+        assert [entry["name"] for entry in entries if entry["status"] == "ran"] == [
+            "behavior_summary", "session_stats", "outcome_grid"] + (
+            ["reaction_times", "eye_dynamics"] if view.eye is not None and view.eye.detections else [])

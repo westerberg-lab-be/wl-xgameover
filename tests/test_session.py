@@ -160,3 +160,18 @@ def test_a_key_is_the_trials_column_else_the_setting_s_column_else_its_condition
     # Without a condition column, only columns are found.
     bare = Table({"trial_id": [1, 2]})
     assert key_column(bare, "ring", {"a": {"ring": 8}}) is None
+
+
+def test_an_interlude_s_trials_are_held_apart_from_the_task_s():
+    rows = [{"trial_id": n, "run_number": 1, "condition": "" if kind else "a", "interlude": kind}
+            for n, kind in ((1, None), (2, "eye_calibration"), (3, "eye_calibration"), (4, None))]
+    view = _view([{"run_number": 1, "task": "a_task", "task_file": None, "marked_bad": False}], rows,
+                 events=[{"time_s": float(n), "code": 32, "trial_id": n} for n in (1, 2, 3, 4)])
+    task = view.for_task("a_task")
+    assert task.trials["trial_id"].tolist() == [1, 4] == task.events["trial_id"].tolist()
+    assert task.interludes["trial_id"].tolist() == [2, 3]
+    # In the file's trials still, and none in a run not selected; a view that knows none has none.
+    assert len(view.trials) == 4
+    assert len(view.for_task("a_task", runs=[2]).interludes) == 0
+    plain = sim.synthetic_session([SimTrial("correct")]).for_task("sim_task")
+    assert (len(plain.trials), len(plain.interludes)) == (1, 0)

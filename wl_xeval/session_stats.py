@@ -12,11 +12,16 @@ naming it, never a sum that silently leaves it out.
 **Fluid is commanded, not delivered** (the PI's rule, 2026-10-18): the delivered line is a count of
 reward commands, and the fluid the animal received is a reservoir reading. **`fluid_commanded_ml`
 agrees with wl-xcon's own total of fluid commanded** (the coordinator's ruling, 2026-12-06), which
-adds each trial's `fluid_ml` and each manual reward's `ml` (`wl_xcon/resume.py`, `commanded`): it is
-`fluid_trials_ml` plus `fluid_manual_ml`, both written beside it so the split stays visible. A
-manual reward is a `reward` control given from the console, counted in the task's runs. A view
-whose source carries no control record, or a manual reward that states no amount, leaves the
-manual fluid and the total missing, with a note, never a total short by an unknown amount.
+adds each trial's `fluid_ml`, each manual reward's `ml` and the fluid on no trial's line
+(`wl_xcon/resume.py`, `commanded`): it is `fluid_trials_ml` plus `fluid_manual_ml` plus
+`fluid_other_ml`, all written beside it so the split stays visible. A manual reward is a `reward`
+control given from the console, counted in the task's runs. **The other fluid** is what the task's
+runs commanded on no trial of the task: the trials of an eye-calibration interlude shown in them
+(paid, though no trial of the task: `TaskSlice.interludes`), the tokens a person paid out (`payout`
+controls), and a token exchange whose trial wrote no line. An exchange whose trial has its line is
+in that line's fluid, and is counted once. A view whose source carries no control record, or a
+control paying fluid that states no amount, leaves the total and its own part missing, with a note,
+never a total short by an unknown amount.
 `n_rewarded` counts the trials that commanded any. A trial with no fluid recorded counts toward
 neither its sum nor `n_rewarded`, with a note.
 
@@ -72,6 +77,11 @@ SYSTEM = "system"
 #: A manual reward given from the console: a control whose own fields hold its `ml`
 #: (wl-xcon's `ManualReward`; its `resume.py` adds them to the trials' fluid for its total).
 REWARD = "reward"
+#: The two controls of a token task that command fluid (wl-xcon's `resume.PAYOUT_ROW` and
+#: `EXCHANGE_ROW`): a person's pay-out, on no trial's line ever, and an exchange, on its trial's
+#: line when that trial wrote one.
+PAYOUT = "payout"
+EXCHANGE = "exchange"
 
 
 def _builders(text: str) -> str:
@@ -109,7 +119,7 @@ class SessionStats:
     the people's acts on a setting and their pauses, and trials and rewards over time."""
 
     name = "session_stats"
-    version = 2
+    version = 3
     needs = frozenset({"trials"})
 
     class Settings(BaseModel):
@@ -127,10 +137,14 @@ class SessionStats:
         "n_rewarded": Metric("trials", "The trials that commanded fluid (`fluid_ml` above 0)."),
         "fluid_commanded_ml": Metric("mL", "The fluid commanded, not delivered (the delivered line counts reward "
                                            "commands, and the fluid received is a reservoir reading; the PI's rule, "
-                                           "2026-10-18): the trials' and the manual rewards', as wl-xcon totals it."),
+                                           "2026-10-18): the trials', the manual rewards' and the other fluid, as wl-xcon totals "
+                                           "it."),
         "fluid_trials_ml": Metric("mL", "The sum of the trials' `fluid_ml`."),
         "fluid_manual_ml": Metric("mL", "The sum of the manual rewards' `ml`, given from the console in the task's "
                                         "runs."),
+        "fluid_other_ml": Metric("mL", "The fluid the task's runs commanded on no trial of the task: an "
+                                       "eye-calibration interlude's trials, the tokens a person paid out, and a "
+                                       "token exchange whose trial wrote no line."),
         "trials_per_min": Metric("trials/min", "Trials over the run time, in minutes.", count="total_trials"),
         "n_parameter_changes": Metric("acts", "A person's acts on a setting in the task's runs, as wl-xsavefile "
                                               "counts them: one an act, a revert's rows one."),
@@ -166,12 +180,19 @@ class SessionStats:
         changes, change_notes = _in_runs(task.session.parameter_changes, task, "parameter change",
                                          "parameter-change record", "the acts on a setting")
         controls, control_notes = _in_runs(task.session.controls, task, "control", "control record",
-                                           "the pauses and the manual rewards")
+                                           "the pauses, the manual rewards and the tokens paid out")
         notes += change_notes + control_notes
-        n_pauses = manual = None
+        n_pauses = manual = other = None
+        aside, interlude_notes = _interlude_fluid(task)
+        notes += interlude_notes
         if controls is not None:
-            manual, note = _manual(controls)
+            manual, note = _stated(controls, np.asarray(controls["kind"], dtype=object) == REWARD, "manual reward",
+                                   "the manual fluid")
             notes += note
+            tokens, note = _stated(controls, _off_line(controls, task.session.trials), "token pay-out",
+                                   "the other fluid")
+            notes += note
+            other = None if tokens is None else [*aside, *tokens]
             paused = np.asarray(controls["kind"], dtype=object) == PAUSE
             by_rig = paused & (np.asarray(controls["by_kind"], dtype=object) == SYSTEM)
             n_pauses = int((paused & ~by_rig).sum())
@@ -186,9 +207,11 @@ class SessionStats:
             "span_s": span,
             "n_rewarded": int(rewarded.sum()),
             # fsum: a sum of 52 rewards of 0.1 mL is 5.2, not 5.1999999999999975.
-            "fluid_commanded_ml": None if manual is None else math.fsum([*fluid[np.isfinite(fluid)], *manual]),
+            "fluid_commanded_ml": None if manual is None or other is None else math.fsum(
+                [*fluid[np.isfinite(fluid)], *manual, *other]),
             "fluid_trials_ml": math.fsum(fluid[np.isfinite(fluid)]),
             "fluid_manual_ml": None if manual is None else math.fsum(manual),
+            "fluid_other_ml": None if other is None else math.fsum(other),
             "trials_per_min": total / (run_time / 60.0) if run_time else None,
             "n_parameter_changes": None if changes is None else acts(changes["kind"], changes["change"]),
             "n_pauses": n_pauses,
@@ -208,24 +231,48 @@ class SessionStats:
                            notes=tuple(notes))
 
 
-def _ml(detail: object) -> float | None:
-    """A manual reward's `ml` from its control's own fields (JSON text), None where it states none."""
+def _field(detail: object, name: str) -> float | None:
+    """A control's own field `name` (its `detail`, JSON text) as a number, None where it states none."""
     try:
-        value = json.loads(detail).get("ml") if isinstance(detail, str) else None
+        value = json.loads(detail).get(name) if isinstance(detail, str) else None
     except (ValueError, AttributeError):
         return None
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _manual(controls: Table) -> tuple[list[float] | None, list[str]]:
-    """Each manual reward's `ml` in the task's runs, and a note; None, with the note, when one
-    states no amount, since the total would then be short by an unknown amount."""
-    hand = np.asarray(controls["kind"], dtype=object) == REWARD
-    amounts = [_ml(detail) for detail in controls["detail"][hand]]
+def _stated(controls: Table, chosen: np.ndarray, one: str, part: str) -> tuple[list[float] | None, list[str]]:
+    """The `ml` of each control `chosen`, and a note; None, with the note, when one states no
+    amount, since the total would then be short by an unknown amount."""
+    amounts = [_field(detail, "ml") for detail in controls["detail"][chosen]]
     if (unstated := sum(ml is None for ml in amounts)):
-        return None, [f"{_count(unstated, 'manual reward')} of {len(amounts)} {'states' if unstated == 1 else 'state'} "
-                      f"no amount, so the manual fluid and the fluid commanded are not given"]
+        return None, [f"{_count(unstated, one)} of {len(amounts)} {'states' if unstated == 1 else 'state'} "
+                      f"no amount, so {part} and the fluid commanded are not given"]
     return amounts, []
+
+
+def _off_line(controls: Table, trials: Table) -> np.ndarray:
+    """Which controls paid tokens' fluid that no trial's line holds: each pay-out, and each
+    exchange whose trial, by its run and its number, has no line."""
+    lined = set(zip(trials["run_number"].tolist(), trials["trial_id"].tolist(), strict=True))
+    return np.array([kind == PAYOUT or (kind == EXCHANGE and (run, _field(detail, "trial_number")) not in lined)
+                     for kind, run, detail in zip(controls["kind"], controls["run_number"], controls["detail"],
+                                                  strict=True)], dtype=bool)
+
+
+def _interlude_fluid(task: TaskSlice) -> tuple[list[float], list[str]]:
+    """The fluid of each eye-calibration interlude's trial in the task's runs, and the notes."""
+    trials = task.interludes
+    if trials is None or not len(trials):
+        return [], []
+    fluid = np.asarray(trials["fluid_ml"], dtype=float)
+    held = np.isfinite(fluid)
+    many = len(trials) != 1
+    notes = [f"{_count(len(trials), 'trial')} of eye-calibration dots shown again partway "
+             f"{'are' if many else 'is'} in no count here; {'their' if many else 'its'} fluid is in the other fluid"]
+    if (missing := int((~held).sum())):
+        notes.append(f"{_count(missing, 'trial')} of eye-calibration dots {'has' if missing == 1 else 'have'} no fluid "
+                     f"recorded, so {'it counts' if missing == 1 else 'they count'} toward no fluid")
+    return fluid[held].tolist(), notes
 
 
 def _runs(task: TaskSlice) -> Table:

@@ -73,14 +73,6 @@ def test_only_preproc_imports_wl_xsavefile():
             assert all(name not in source for name in NAMES), f"{path.name} writes wl-xsavefile's import name"
 
 
-def test_open_nwb_refuses_until_a_reader_is_published(tmp_path):
-    with pytest.raises(preproc.ReaderUnpublished) as raised:
-        preproc.open_nwb(tmp_path / "x.nwb")
-    assert "P1" in str(raised.value)
-    assert "docs/pending-wl-xsavefile-amendments.md" in str(raised.value)
-    assert isinstance(raised.value, RuntimeError)
-
-
 def test_the_reference_session_reads_as_its_rig_record_says(preproc_root):
     view = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="reference-mac")
     rows = [json.loads(line) for line in (REFERENCE_MAC / "xcon" / "trials.jsonl").read_text().splitlines()]
@@ -371,3 +363,24 @@ def test_a_trial_a_live_change_eased_is_marked(preproc_root):
     assert list(view.trials["eased"]) == [int(bool(row.get("eased"))) for row in rows]
     assert Counter(view.trials["eased"]) == {0: 54, 1: 24}
     assert set(preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="mac").trials["eased"]) == {0}
+
+
+def test_an_interlude_s_line_is_marked_and_gives_no_setting_or_condition(preproc_root, tmp_path):
+    """wl-xcon's line of eye-calibration dots shown again partway (`record.INTERLUDE`): `index` -1, its
+    `block` and `condition` null, its parameters the dots' own, which are no setting of the task."""
+    copy = tmp_path / "session"
+    shutil.copytree(REFERENCE_MAC, copy)
+    path = copy / "xcon" / "trials.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows[1] |= {"interlude": "eye_calibration", "index": -1, "block": None, "condition": None,
+                "params": {"dot_x": 3.0, "disc_size": 99.0}}
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    view = preproc.read_rig_session(copy, "REFERENCE", identifier="mac")
+    assert view.trials["interlude"].tolist() == [None, "eye_calibration", None, None, None]
+    whole = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="mac")
+    assert set(view.conditions) == set(whole.conditions) == {"alone"}
+    assert not any("dot_x" in name for name in (*view.trials.columns, *view.conditions["alone"]))
+    assert view.conditions["alone"]["disc_size"] == whole.conditions["alone"]["disc_size"]
+    (task,) = view.tasks()
+    slice_ = view.for_task(task)
+    assert (len(slice_.trials), len(slice_.interludes)) == (4, 1)

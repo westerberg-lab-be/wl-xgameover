@@ -87,7 +87,7 @@ def _rigrecords():
 def test_it_is_registered_and_keeps_the_interface():
     assert blocks.BLOCKS["session_stats"] is SessionStats
     assert blocks.block_problems(SessionStats) == []
-    assert (SessionStats.name, SessionStats.version, SessionStats.needs) == ("session_stats", 2,
+    assert (SessionStats.name, SessionStats.version, SessionStats.needs) == ("session_stats", 3,
                                                                              frozenset({"trials"}))
     assert SessionStats.Settings().model_dump() == {"bin_s": 300.0}
     assert {key: (metric.unit, metric.flaggable, metric.count) for key, metric in SessionStats.metrics.items()} == {
@@ -99,6 +99,7 @@ def test_it_is_registered_and_keeps_the_interface():
         "fluid_commanded_ml": ("mL", True, None),
         "fluid_trials_ml": ("mL", True, None),
         "fluid_manual_ml": ("mL", True, None),
+        "fluid_other_ml": ("mL", True, None),
         "trials_per_min": ("trials/min", True, "total_trials"),
         "n_parameter_changes": ("acts", True, None),
         "n_pauses": ("pauses", True, None)}
@@ -157,11 +158,53 @@ def test_a_manual_reward_stating_no_amount_leaves_the_totals_missing():
     assert "2 manual rewards of 3 state no amount" in "\n".join(two.notes)
 
 
+def _token(kind, ml, trial_number, run=1):
+    detail = {"trial_number": trial_number} | ({} if ml is None else {"ml": ml})
+    return {"time_s": 1.0, "run_number": run, "kind": kind, "by_kind": "", "detail": json.dumps(detail)}
+
+
+def test_tokens_paid_on_no_trials_line_are_the_other_fluid():
+    """As wl-xcon totals it (`resume.py`, `commanded`): a pay-out always, an exchange only when its
+    trial wrote no line, since a line's fluid holds its exchange already."""
+    view = sim.synthetic_session([SimTrial("correct", fluid_ml=0.4, run=1), SimTrial("correct", fluid_ml=0.1, run=2)])
+    controls = [_token("payout", 0.2, 1), _token("exchange", 0.3, 1), _token("exchange", 0.5, 7),
+                _token("exchange", 0.7, 2), _token("exchange_owed", 9, 7), _token("payout", 4, 2, run=2), _reward(0.05)]
+    result = _run(_with_records(view, controls=controls).for_task("sim_task", runs=[1]))
+    # Trial 1's exchange is on its line; trial 2 is run 2's, so run 1's exchange at it has no line.
+    assert result.metrics["fluid_other_ml"] == pytest.approx(0.2 + 0.5 + 0.7)
+    assert result.metrics["fluid_manual_ml"] == pytest.approx(0.05)
+    assert result.metrics["fluid_commanded_ml"] == pytest.approx(0.4 + 0.05 + 1.4)
+    unstated = _run(_slice(_with_records(view, controls=[_token("payout", None, 1), _reward(0.05)])))
+    assert unstated.metrics["fluid_other_ml"] is None and unstated.metrics["fluid_commanded_ml"] is None
+    assert unstated.metrics["fluid_manual_ml"] == pytest.approx(0.05)
+    assert "1 token pay-out of 1 states no amount, so the other fluid and the fluid commanded are not given" in \
+        unstated.notes
+
+
+def test_an_interlude_s_trials_count_as_no_trial_but_their_fluid_was_commanded():
+    view = _with_records(sim.synthetic_session([SimTrial("correct", fluid_ml=0.1)] * 5))
+    kinds = [None, "eye_calibration", None, "eye_calibration", "eye_calibration"]
+    fluids = [0.1, 0.2, 0.1, 0.3, None]
+    rows = [{**row, "interlude": kind, "fluid_ml": ml}
+            for row, kind, ml in zip(view.trials.rows(), kinds, fluids, strict=True)]
+    result = _run(_slice(dataclasses.replace(view, trials=Table.from_rows(rows))))
+    assert (result.metrics["total_trials"], result.metrics["n_rewarded"]) == (2, 2)
+    assert result.metrics["fluid_trials_ml"] == pytest.approx(0.2)
+    assert result.metrics["fluid_other_ml"] == pytest.approx(0.5)
+    assert result.metrics["fluid_commanded_ml"] == pytest.approx(0.7)
+    assert [row["trials"] for row in result.tables["per_run"].rows()] == [2]
+    assert result.notes == (
+        "3 trials of eye-calibration dots shown again partway are in no count here; their fluid is in the other fluid",
+        "1 trial of eye-calibration dots has no fluid recorded, so it counts toward no fluid")
+
+
 def test_without_a_control_record_the_commanded_total_is_missing():
     result = _run(_slice(sim.synthetic_session([SimTrial("correct", fluid_ml=0.1)])))
     assert result.metrics["fluid_commanded_ml"] is None and result.metrics["fluid_manual_ml"] is None
+    assert result.metrics["fluid_other_ml"] is None
     assert result.metrics["fluid_trials_ml"] == pytest.approx(0.1)
-    assert "this file carries no control record, so the pauses and the manual rewards are not counted" in result.notes
+    assert ("this file carries no control record, so the pauses, the manual rewards and the tokens paid out "
+            "are not counted") in result.notes
 
 
 def test_the_total_agrees_with_wl_xcons_own(preproc_root, tmp_path):
@@ -258,7 +301,8 @@ def test_a_run_marked_bad_is_left_out_of_every_count():
     result = _run(_slice(view))
     assert result.metrics == {"total_trials": 2, "n_runs": 1, "run_time_s": 60.0, "span_s": 60.0,
                               "n_rewarded": 2, "fluid_commanded_ml": pytest.approx(0.2),
-                              "fluid_trials_ml": pytest.approx(0.2), "fluid_manual_ml": 0.0, "trials_per_min": 2.0,
+                              "fluid_trials_ml": pytest.approx(0.2), "fluid_manual_ml": 0.0,
+                              "fluid_other_ml": 0.0, "trials_per_min": 2.0,
                               "n_parameter_changes": 0, "n_pauses": 0}
     assert [row["run_number"] for row in result.tables["per_run"].rows()] == [1]
 
@@ -438,7 +482,7 @@ def test_reports_through_the_runner(tmp_path):
     assert numbers["metrics"]["fluid_trials_ml"] == 0.05
     assert numbers["metrics"]["fluid_commanded_ml"] is None  # a synthetic session carries no control record
     assert numbers["units"]["fluid_commanded_ml"] == numbers["units"]["fluid_manual_ml"] == "mL"
-    assert numbers["block_version"] == 2
+    assert numbers["block_version"] == 3
     assert numbers["settings"] == {"bin_s": 60.0}
     assert sorted(numbers["tables"]) == ["over_time", "per_run"]
     assert sorted(path.name for path in (written / "sim_task" / "session_stats").iterdir()) == [

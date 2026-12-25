@@ -17,21 +17,23 @@ rest). wl-xsavefile runs one for
 a request covering only some of a task's runs, which by the PI's ruling never enters history or flags.
 
 **What wl-xsavefile's behaviour job relies on** (its P3; `tests/test_xsavefile_contract.py` pins
-each): exit 3 for `ReaderUnpublished` and for nothing else; `--commit`, `--xtasks-commit` and
+each): exit 5 for a file its reader refuses and for nothing else, with the line `wlxe run: the reader
+refused <file>: <the error's own message>` on stderr; `--commit`, `--xtasks-commit` and
 `--library`; `x-max-bytes` in the exported schemas; `manifest.json`'s per-task status rows; and the
 identifier's lock (`report.locked`). Changing any of them is an ask of wl-xsavefile.
 
 **`wlxe rerun` re-runs files under the current declarations** (the spec's call 5, the plan's Task
 12): one `run` a file, **oldest first** by `session_datetime` (an undated file last, files of one
 date in the order given), because flags and `history` read the reports dated before each (wl.works'
-W1). Each file is opened once to read its date and again for its run, so no two files are held at
-once. A file that cannot be written is said and the rest still run; with `--task`, a file not
+W1). Each file's date is read alone first, so no two files are held at once. A file that is refused
+or cannot be written is said and the rest still run; with `--task`, a file not
 recording the task is passed over, saying so.
 
 Exit codes (the plan's "The run"): 0 a report was written, even with failed blocks (`rerun`: for
-every file not passed over), or every declaration passed; 2 usage; 3 `ReaderUnpublished` (wl-xsavefile
-publishes no NWB reader yet, ask P1); 4 a declaration was refused (`check`); 1 nothing could be
-written (`rerun`: for one file or more).
+every file not passed over), or every declaration passed; 2 usage; 4 a declaration was refused
+(`check`); 5 wl-xsavefile's reader refused the file (`preproc.ReadRefused`), so nothing was written
+(`rerun`: for one file or more, and no other failed); 1 nothing could be written (`rerun`: for one
+file or more). 3 was "no reader is published yet", until 2026-12-25; it is not used again.
 """
 
 from __future__ import annotations
@@ -96,16 +98,25 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+#: The exit code for a file wl-xsavefile's reader refuses.
+REFUSED = 5
+
+
+def _say_refused(command: str, path: Path, refused: preproc.ReadRefused) -> None:
+    """The refusal as one line, which wl-xsavefile's behaviour job matches word for word."""
+    message = " ".join(str(refused).split())
+    print(f"wlxe {command}: the reader refused {path}: {message}", file=sys.stderr)
+
+
 def _run(args: argparse.Namespace) -> int:
     try:
         view = preproc.open_nwb(args.nwb)
-    except preproc.ReaderUnpublished as unpublished:
-        print(f"wlxe run: {unpublished}", file=sys.stderr)
-        return 3
-    try:
         folder = runner.run(view, xtasks_root=args.xtasks, reports_root=args.reports, library=args.library,
                             runs=args.runs, task=args.task, source_path=args.nwb,
                             provenance=runner.Provenance(args.commit, args.xtasks_commit), past_from=args.past_from)
+    except preproc.ReadRefused as refused:
+        _say_refused("run", args.nwb, refused)
+        return REFUSED
     except Exception:
         print("wlxe run: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
         return 1
@@ -115,13 +126,14 @@ def _run(args: argparse.Namespace) -> int:
 
 def _rerun(args: argparse.Namespace) -> int:
     dated: list[tuple[bool, datetime | None, int, Path]] = []
-    failed = 0
+    failed = refusals = 0
     for order, path in enumerate(args.nwb):
         try:
-            when = preproc.open_nwb(path).identity.session_datetime
-        except preproc.ReaderUnpublished as unpublished:
-            print(f"wlxe rerun: {unpublished}", file=sys.stderr)
-            return 3
+            when = preproc.nwb_datetime(path)
+        except preproc.ReadRefused as refused:
+            _say_refused("rerun", path, refused)
+            refusals += 1
+            continue
         except Exception:
             print(f"wlxe rerun: {path} cannot be read:\n" + traceback.format_exc(), file=sys.stderr)
             failed += 1
@@ -136,12 +148,16 @@ def _rerun(args: argparse.Namespace) -> int:
             folder = runner.run(view, xtasks_root=args.xtasks, reports_root=args.reports, library=args.library,
                                 runs=args.runs, task=args.task, source_path=path,
                                 provenance=runner.Provenance(args.commit, args.xtasks_commit))
+        except preproc.ReadRefused as refused:
+            _say_refused("rerun", path, refused)
+            refusals += 1
+            continue
         except Exception:
             print(f"wlxe rerun: {path}: nothing could be written:\n" + traceback.format_exc(), file=sys.stderr)
             failed += 1
             continue
         print(folder)
-    return 1 if failed else 0
+    return 1 if failed else REFUSED if refusals else 0
 
 
 def _check(args: argparse.Namespace) -> int:

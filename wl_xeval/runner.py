@@ -90,9 +90,13 @@ NEED_REASONS: Mapping[str, str] = {
     "events": "no strobed events in this task's trials",
     "eye_events": "no eye data in this file",
     "pupil": "no pupil data in this file",
-    "units": "no units in this file (the neural blocks wait on wl-xsavefile's ephys and reader; phase 2)",
+    "units": "no units in this file (the neural blocks wait on wl-xsavefile's ephys; phase 2)",
     "rf": "no receptive-field map in this file (phase 2)",
 }
+
+#: A task's row says how many of its runs' trials are no trial of the task.
+INTERLUDE_NOTE = ("its runs also hold {n} trial(s) of eye-calibration dots shown again partway: no trial of the task, "
+                  "so in no block's counts")
 
 #: How much of a failed block's traceback its notes keep (the end, where the error is), and of its
 #: message the reason keeps. Engineering defaults, so a runaway message cannot outgrow the files'
@@ -322,6 +326,8 @@ def _analyze(view: SessionView, slice_: TaskSlice, *, xtasks_root: Path, past_ro
         loaded = load(path, library_keys=keys, registry=registry)
     except DeclarationError as refused:
         return _Task(row("declaration_refused", f"{relative} is refused", lines=refused.lines), None, inputs)
+    if slice_.interludes is not None and len(slice_.interludes):
+        notes.append(INTERLUDE_NOTE.format(n=len(slice_.interludes)))
     if len(slice_.trials) == 0:
         return _Task(row("no_trials", NEED_REASONS["trials"]), None, inputs)
     declaration = loaded.declaration

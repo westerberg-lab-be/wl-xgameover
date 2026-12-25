@@ -1,5 +1,5 @@
-"""`wlxe`: its commands and exit codes (0 written or passed, 1 nothing written, 2 usage, 3 no reader
-published, 4 a declaration refused)."""
+"""`wlxe`: its commands and exit codes (0 written or passed, 1 nothing written, 2 usage, 4 a
+declaration refused, 5 the file refused by wl-xsavefile's reader)."""
 
 from __future__ import annotations
 
@@ -26,15 +26,9 @@ def _arguments(tmp_path: Path, *more: str) -> list[str]:
             str(tmp_path / "reports"), *more]
 
 
-def test_run_exits_3_while_no_reader_is_published(tmp_path, capsys):
-    assert cli.main(_arguments(tmp_path)) == 3
-    assert "wl-xsavefile publishes no NWB reader yet" in capsys.readouterr().err
-    assert not (tmp_path / "reports").exists()
-
-
 @pytest.fixture
 def opened(monkeypatch, tmp_path):
-    """`open_nwb` as if wl-xsavefile published its reader: a synthetic file of two runs, read as a
+    """`open_nwb` giving a synthetic file of three runs, as a
     canonical NWB file, and the file's runs as each `for_task` call asked for them."""
     view = sim.synthetic_session([SimTrial("correct"), SimTrial("error", run=2), SimTrial("correct", run=3)])
     view = dataclasses.replace(view, identity=dataclasses.replace(view.identity, source="nwb"))
@@ -145,6 +139,10 @@ def three(monkeypatch, tmp_path):
     opened, ran = [], []
     real = runner.run
 
+    def nwb_datetime(path):
+        opened.append(f"the date of {Path(path).name}")
+        return views[Path(path).name].identity.session_datetime
+
     def open_nwb(path):
         opened.append(Path(path).name)
         return views[Path(path).name]
@@ -154,6 +152,7 @@ def three(monkeypatch, tmp_path):
         ran.append((when and when.day, Path(options["source_path"]).name, options["task"]))
         return real(view, **options)
 
+    monkeypatch.setattr(preproc, "nwb_datetime", nwb_datetime)
     monkeypatch.setattr(preproc, "open_nwb", open_nwb)
     monkeypatch.setattr(runner, "run", run)
     return opened, ran
@@ -165,8 +164,8 @@ def test_rerun_runs_oldest_first(tmp_path, three, capsys):
     opened, ran = three
     assert cli.main(_rerun(tmp_path, ["b.nwb", "c.nwb", "a.nwb"], "--commit", "c" * 40)) == 0
     assert ran == [(2, "c.nwb", None), (9, "a.nwb", None), (14, "b.nwb", None)]
-    # Each file is opened once for its date, then again for its run, so no two are held at once.
-    assert opened == ["b.nwb", "c.nwb", "a.nwb", "c.nwb", "a.nwb", "b.nwb"]
+    # Each file's date is read alone, then each file once, for its run, so no two are held at once.
+    assert opened == ["the date of b.nwb", "the date of c.nwb", "the date of a.nwb", "c.nwb", "a.nwb", "b.nwb"]
     printed = capsys.readouterr().out.split()
     assert [Path(line).name for line in printed] == [f"sim-sim-202701{day:02d}T120000Z" for day in (2, 9, 14)]
     for line in printed:
@@ -192,14 +191,14 @@ def test_rerun_goes_on_past_a_file_that_fails_and_exits_1(tmp_path, three, monke
 
 def test_rerun_goes_on_past_a_file_that_cannot_be_read_and_exits_1(tmp_path, three, monkeypatch, capsys):
     opened, ran = three
-    reads = preproc.open_nwb
+    reads = preproc.nwb_datetime
 
-    def open_nwb(path):
+    def nwb_datetime(path):
         if Path(path).name == "a.nwb":
             raise OSError("not an NWB file")
         return reads(path)
 
-    monkeypatch.setattr(preproc, "open_nwb", open_nwb)
+    monkeypatch.setattr(preproc, "nwb_datetime", nwb_datetime)
     assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb", "c.nwb"])) == 1
     assert [name for _, name, _ in ran] == ["c.nwb", "b.nwb"]
     err = capsys.readouterr().err
@@ -215,10 +214,35 @@ def test_rerun_with_a_task_passes_over_files_without_it(tmp_path, three, capsys)
         capsys.readouterr().err
 
 
-def test_rerun_exits_3_while_no_reader_is_published(tmp_path, capsys):
-    assert cli.main(_rerun(tmp_path, ["a.nwb", "b.nwb"])) == 3
-    assert "wl-xsavefile publishes no NWB reader yet" in capsys.readouterr().err
-    assert not (tmp_path / "reports").exists()
+def test_rerun_goes_on_past_a_refused_file_and_exits_5(tmp_path, three, monkeypatch, capsys):
+    """Refused at its date or at its run, a file is said and the rest still run; 5 unless another
+    file failed for another reason, which is 1."""
+    _, ran = three
+    reads, dates = preproc.open_nwb, preproc.nwb_datetime
+
+    def nwb_datetime(path):
+        if Path(path).name == "a.nwb":
+            raise preproc.ReadRefused("a: layout 99")
+        return dates(path)
+
+    def open_nwb(path):
+        if Path(path).name == "c.nwb":
+            raise preproc.ReadRefused("c: no trials table")
+        return reads(path)
+
+    monkeypatch.setattr(preproc, "nwb_datetime", nwb_datetime)
+    monkeypatch.setattr(preproc, "open_nwb", open_nwb)
+    assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb", "c.nwb"])) == 5
+    assert [name for _, name, _ in ran] == ["b.nwb"]
+    assert capsys.readouterr().err.splitlines() == [
+        f"wlxe rerun: the reader refused {tmp_path / 'a.nwb'}: a: layout 99",
+        f"wlxe rerun: the reader refused {tmp_path / 'c.nwb'}: c: no trials table"]
+
+    def cannot(view, **options):
+        raise RuntimeError("a disk fell off")
+
+    monkeypatch.setattr(runner, "run", cannot)
+    assert cli.main(_rerun(tmp_path, ["b.nwb", "a.nwb"])) == 1
 
 
 def test_rerun_runs_an_undated_file_last(tmp_path, three, monkeypatch):
@@ -227,7 +251,9 @@ def test_rerun_runs_an_undated_file_last(tmp_path, three, monkeypatch):
     undated = dataclasses.replace(undated, identity=dataclasses.replace(undated.identity, source="nwb",
                                                                         session_datetime=None, identifier="undated"))
     real_open = preproc.open_nwb
+    real_date = preproc.nwb_datetime
     monkeypatch.setattr(preproc, "open_nwb", lambda path: undated if Path(path).name == "u.nwb" else real_open(path))
+    monkeypatch.setattr(preproc, "nwb_datetime", lambda path: None if Path(path).name == "u.nwb" else real_date(path))
     real_run = runner.run
     order = []
 

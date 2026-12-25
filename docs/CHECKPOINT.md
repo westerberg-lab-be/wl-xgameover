@@ -15,8 +15,9 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
   `behavior_summary`, `outcome_grid`, `reaction_times`, `staircase`, `session_stats`,
   `eye_dynamics` and `history`. The runner judges the expectations, flags the watched metrics
   against the animal's past, and writes `<subject>/<identifier>/` (`wl_xeval/report.py`; the
-  schemas in `docs/schemas/`). **Only rig-record sessions can be read** (`preproc.read_rig_session`):
-  `open_nwb` raises `ReaderUnpublished` until wl-xsavefile publishes its NWB reader (P1).
+  schemas in `docs/schemas/`). It reads wl-xsavefile's canonical NWB files
+  (`preproc.open_nwb`, layouts 1 to 6) and, for tests and samples, rig records
+  (`preproc.read_rig_session`); a file the reader refuses is exit 5.
 - **The pop-out's declaration** is on wl-xtasks' `popout-analysis` branch, with the PI's answers of
   2026-12-06 (T13): its stage bar 75% of the last 50 answers, an abort counted wrong, a staircase
   settled by Levitt's estimate; and of 2026-12-07 (the final review's I1): answers scored as the
@@ -44,7 +45,7 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
 
 ## Open with other repositories
 
-- **wl-xsavefile**: P1 (the NWB reader), P2 (test files) and P4 (phase 2) wait on it; P5 is
+- **wl-xsavefile**: P1 (the NWB reader) and P2 (test files) are in use; P4 (phase 2) waits on it; P5 is
   answered; P3 (the behaviour job) is accepted, and what it relies on is pinned by
   `tests/test_xsavefile_contract.py` (`docs/pending-wl-xsavefile-amendments.md`). Their ask,
   `wlxe run --past-from DIR` (a side report reading the live tree's past), is built on `build-1`.

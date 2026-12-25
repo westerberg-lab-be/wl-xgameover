@@ -23,8 +23,9 @@ dependencies = [
 dev = ["pytest>=8", "coverage>=7.10"]
 # What the tests need in order to import wl-xsavefile's own readers from its checkout -- not what
 # this package needs: wl-xsavefile's readers read YAML at import. wl-xcon's `contract` extra holds
-# the same, for the same reason. `tests/test_skeleton.py` reads `wl.yaml` with it too.
-test = ["pyyaml>=6"]
+# the same, for the same reason. `tests/test_skeleton.py` reads `wl.yaml` with it too. Its NWB
+# reader needs h5py, wl-xsavefile's own dependency where the two are installed together.
+test = ["pyyaml>=6", "h5py>=3"]
 
 [project.scripts]
 wlxe = "wl_xeval.cli:main"

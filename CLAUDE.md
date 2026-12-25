@@ -46,7 +46,7 @@ wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and c
   page: where the build is, what is next, what is open with the PI. A lesson that would cost the
   next session something to rediscover goes in `docs/pitfalls.md` or the document it concerns.
 - **A safety component ships with its consumer, or its absence raises.** A missing link never does
-  nothing: `open_nwb` raises until wl-xsavefile publishes its reader, and a block registered before
+  nothing: `open_nwb` raised until wl-xsavefile published its reader, and a block registered before
   its data exists raises `Skip` with the reason, never empty numbers. **Test the path, not the
   piece.**
 - **A "not yet" comment is a dated claim about the rest of the lab.** Name what it waits for, so the
