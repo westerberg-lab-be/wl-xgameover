@@ -321,7 +321,7 @@ def test_a_live_block_needs_trials_only(tmp_path, when):
 def test_a_trials_block_may_run_at_any_time(tmp_path, when):
     loaded = load(tmp_path, FULL.replace('when = "both"', f'when = "{when}"'))
     assert loaded.declaration.blocks[0].when == when
-    assert d.WHEN == ("online", "offline", "both") and d.LIVE_NEEDS == frozenset({"trials"})
+    assert d.WHEN == ("online", "offline", "both") and d.LIVE_NEEDS == frozenset({"trials", "rig_outcomes"})
 
 
 def test_an_offline_block_may_need_anything(tmp_path):

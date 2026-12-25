@@ -170,7 +170,8 @@ class EyeDynamics:
         "n_epoch_trials": Metric("trials", "The trials measured in the first epoch.", flaggable=False),
         "microsaccade_amplitude_deg": Metric("deg", "The median size of the microsaccades counted in the first "
                                                     "epoch.", count="n_microsaccades"),
-        "n_microsaccades": Metric("microsaccades", "The microsaccades counted in the first epoch.", flaggable=False),
+        "n_microsaccades": Metric("microsaccades", "The microsaccades counted in the first epoch; null when no "
+                                                     "trial was measured in it.", flaggable=False),
         "pupil_baseline": Metric("the file's pupil unit", "The median over trials of the pupil in the baseline epoch "
                                                           "(pupil_baseline), in the file's unit.",
                                  count="n_baseline_trials"),
@@ -228,7 +229,7 @@ class EyeDynamics:
                                      if n_measured else None),
             "n_epoch_trials": n_measured,
             "microsaccade_amplitude_deg": float(np.median(counted)) if counted.size else None,
-            "n_microsaccades": int(first["counts"].sum()),
+            "n_microsaccades": int(first["counts"].sum()) if n_measured else None,
             **pupil["metrics"],
             "blink_rate_hz": blink_rate,
         }
@@ -245,7 +246,7 @@ class EyeDynamics:
                 sizes = _amplitudes(amplitudes, held, members)
                 rate_rows.append({**named, "epoch": name, "n_trials": int(members.sum()), "n_epoch_trials": n,
                                   "no_code": int((held["no_code"] & members).sum()),
-                                  "eye_lost": int((held["lost"] & members).sum()), "n_microsaccades": total,
+                                  "eye_lost": int((held["lost"] & members).sum()), "n_microsaccades": total if n else None,
                                   "rate_hz": total / (n * held["epoch"].length_s) if n else None,
                                   "amplitude_median_deg": float(np.median(sizes)) if sizes.size else None})
                 if pupil["values"] is not None:

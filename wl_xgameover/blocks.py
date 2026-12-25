@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 __all__ = ["Need", "NEEDS", "Metric", "Figure", "BlockResult", "Skip", "Block", "BLOCKS", "CATALOGUE_SCHEMA",
            "block_problems", "result_problems", "catalogue"]
 
-Need = Literal["trials", "events", "eye_events", "pupil", "units", "rf"]
+Need = Literal["trials", "rig_outcomes", "events", "eye_events", "pupil", "units", "rf"]
 #: Every need a block may name.
 NEEDS: tuple[str, ...] = get_args(Need)
 

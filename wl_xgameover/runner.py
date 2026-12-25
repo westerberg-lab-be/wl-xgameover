@@ -79,7 +79,7 @@ from wl_xgameover.report import (MANIFEST, NUMBERS, REPORT, BlockEntry, BlockNum
                              FigureEntry, FlagResult, Input, ReportManifest, ReportTooLarge, TaskEntry, TaskReport,
                              WlXgameover, bound_problem, dump, locked, merge_manifest, read_manifest, write_manifest,
                              write_tree)
-from wl_xgameover.session import Identity, SessionView, TaskSlice
+from wl_xgameover.session import Identity, SessionView, TaskSlice, rig_scored
 
 __all__ = ["Provenance", "NEED_REASONS", "DEMO_NOTE", "UNDATED_NOTE", "SIDE_NOTE", "PAST_NOTES",
            "unmet_needs", "run_block", "run"]
@@ -87,6 +87,7 @@ __all__ = ["Provenance", "NEED_REASONS", "DEMO_NOTE", "UNDATED_NOTE", "SIDE_NOTE
 #: Why each need goes unmet, as a skipped block's reason says it.
 NEED_REASONS: Mapping[str, str] = {
     "trials": "no trials in this task's selected runs",
+    "rig_outcomes": "no trial of this task has an outcome in the rig's record, so none is scored",
     "events": "no strobed events in this task's trials",
     "eye_events": "no eye data in this file",
     "pupil": "no pupil data in this file",
@@ -99,6 +100,11 @@ INTERLUDE_NOTE = ("its runs also hold {n} trial(s) of eye-calibration dots shown
                   "so in no block's counts")
 UNCOUNTED_NOTE = ("its runs also hold {n} trial(s) ended because another animal came to the screen (animal_changed): "
                   "counted for neither animal, so in no block's counts")
+
+#: A block's note, and its task's row's, on the trials the rig's record has no outcome for.
+UNSCORED_NOTE = ("{n} of {total} trial(s) have no outcome in the rig's record, so they are not scored, whatever they "
+                 "strobed: an aborted trial's codes do not say whether the rig would score it; each is counted as a "
+                 "trial, its outcome strobed_<outcome>")
 
 #: How much of a failed block's traceback its notes keep (the end, where the error is), and of its
 #: message the reason keeps. Engineering defaults, so a runaway message cannot outgrow the files'
@@ -166,10 +172,17 @@ def _clip(text: str, limit: int, *, keep_end: bool = False) -> str:
 def unmet_needs(block: type[Block], task: TaskSlice) -> list[str]:
     """The reason for each of `block`'s needs this task's slice cannot meet, in `NEED_REASONS`' order."""
     eye = task.session.eye
-    met = {"trials": len(task.trials) > 0, "events": len(task.events) > 0,
+    # No trials is its own reason, and leaves no outcome to miss.
+    met = {"trials": len(task.trials) > 0, "rig_outcomes": not len(task.trials) or bool(rig_scored(task.trials).any()),
+           "events": len(task.events) > 0,
            "eye_events": eye is not None and bool(eye.detections), "pupil": eye is not None and bool(eye.pupil),
            "units": False, "rf": False}
     return [reason for need, reason in NEED_REASONS.items() if need in block.needs and not met[need]]
+
+
+def _unscored_notes(task: TaskSlice) -> list[str]:
+    n = int((~rig_scored(task.trials)).sum())
+    return [UNSCORED_NOTE.format(n=n, total=len(task.trials))] if n else []
 
 
 def _failed_numbers(block: type[Block], settings: Mapping, notes: list[str]) -> BlockNumbers:
@@ -206,6 +219,7 @@ def run_block(block: type[Block], task: TaskSlice, settings: Mapping, past: Past
         notes = [_clip(_traceback(error), TRACEBACK_CHARS, keep_end=True)]
         return (entry("failed", _clip(f"{type(error).__name__}: {error}", REASON_CHARS), numbers=True),
                 _failed_numbers(block, written, notes), ())
+    unscored = _unscored_notes(task) if "rig_outcomes" in block.needs else []
     problems = result_problems(block, result)
     if problems:
         return entry("failed", _clip("; ".join(problems), REASON_CHARS)), None, ()
@@ -215,7 +229,7 @@ def run_block(block: type[Block], task: TaskSlice, settings: Mapping, past: Past
                                units={key: metric.unit for key, metric in block.metrics.items()} | dict(result.units),
                                session_only=sorted(result.session_only),
                                tables={name: table.rows() for name, table in result.tables.items()},
-                               notes=list(result.notes))
+                               notes=[*result.notes, *unscored])
         dump(numbers)  # what cannot be written as strict JSON fails here, isolated, not in the writer
     except (ValidationError, TypeError, ValueError) as error:
         return entry("failed", _clip(f"its result cannot be written: {error}", REASON_CHARS)), None, ()
@@ -338,6 +352,7 @@ def _analyze(view: SessionView, slice_: TaskSlice, *, xtasks_root: Path, past_ro
         notes.append(INTERLUDE_NOTE.format(n=len(slice_.interludes)))
     if slice_.uncounted is not None and len(slice_.uncounted):
         notes.append(UNCOUNTED_NOTE.format(n=len(slice_.uncounted)))
+    notes += _unscored_notes(slice_)
     if len(slice_.trials) == 0:
         return _Task(row("no_trials", NEED_REASONS["trials"]), None, inputs)
     declaration = loaded.declaration

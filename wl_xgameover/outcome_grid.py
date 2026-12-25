@@ -16,6 +16,9 @@ as wrong"); so is no response, the go come and no saccade made before the window
 as the rig counts it). A cell
 counts each in its `n_<outcome>` and in `n_answered`, and none in its percent correct.
 
+**A trial without the rig's own outcome is not scored** (an engineering default, stated in
+`session`): its cell counts it in `n` and in `n_strobed_<outcome>`, and in no answer.
+
 **It needs the trials alone**, so a declaration may run it `online` or `both` (XE1): wl-xonline
 runs it live on the trials seen so far, through `runner.run_block`, and wl-xgameover offline. A key
 column of whole numbers with gaps (the target place, which a trial without one leaves missing) is
@@ -71,7 +74,7 @@ class OutcomeGrid:
     #: 2 since `no_response` is an answer, and wrong (the PI, 2026-12-07): each cell's `n_answered`
     #: and percent correct moved; 1 left it out.
     version = 2
-    needs = frozenset({"trials"})
+    needs = frozenset({"trials", "rig_outcomes"})
 
     class Settings(BaseModel):
         model_config = ConfigDict(extra="forbid")

@@ -12,8 +12,8 @@ its `nwb-reader` artifact), which reads every layout it has a branch for (1 to 6
 refuses any other file. Its refusal comes out as `ReadRefused` here, with its own message, so no
 caller names wl-xsavefile's; `nwb_datetime` reads a file's date alone. What the mapping settles:
 
-- **The trial's outcome is the rig's word** (`rig_outcome`) where the file has it, else the word the
-  stream strobed, whose vocabulary is shorter (an aborted trial's reason is not in it), with a note.
+- **The trial's outcome is the rig's word** (`rig_outcome`) where the file has it; else the word the
+  stream strobed, as `strobed_<outcome>`, with a note: such a trial is not scored (`session`).
 - **A session with the rig's trial record and no controls table made no controls** (the table is
   absent then, by the layout), so the view's is empty; one without the record knows nothing of
   them, and the view's is None. So for the parameter changes.
@@ -164,17 +164,17 @@ def _nwb_trials(held) -> tuple[Table, list[str]]:
     n = len(trials["trial_id"])
     types = {} if blocks is None else dict(zip(blocks["block_number"].tolist(), _texts(blocks["block_type"]),
                                                strict=True))
-    strobed, rig = _texts(trials["outcome"]), _optional(trials, "rig_outcome", n)
+    own, rig = _texts(trials["outcome"]), _optional(trials, "rig_outcome", n)
     notes = []
     if (unsaid := sum(word is None for word in rig)):
-        notes.append(f"{unsaid} of {n} trials have no outcome in the rig's record, so theirs is the one strobed, "
-                     f"which does not say why a trial was aborted")
+        notes.append(f"{unsaid} of {n} trials have no outcome in the rig's record, so none of them is scored; each "
+                     f"keeps the outcome strobed, as {session.STROBED}<outcome>")
     fluid = _optional(trials, "fluid_ml", n)
     columns = {
         "trial_id": trials["trial_id"], "run_number": trials["run_number"], "block_id": trials["block_id"],
         "block_type": [types.get(block) for block in trials["block_id"].tolist()],
         "start_s": trials["start_time"], "stop_s": trials["stop_time"],
-        "outcome": [word if word is not None else own for word, own in zip(rig, strobed, strict=True)],
+        "outcome": [session.strobed(word) if said is None else said for said, word in zip(rig, own, strict=True)],
         "rig_outcome": rig, "trial_kind": _optional(trials, "trial_kind", n),
         "stepped": trials["stepped"] if "stepped" in trials else np.full(n, -1),
         "condition": trials["condition"].astype(object), "fluid_ml": fluid,

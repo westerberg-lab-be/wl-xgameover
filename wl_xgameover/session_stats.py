@@ -19,12 +19,16 @@ control given from the console, counted in the task's runs. **The other fluid** 
 runs commanded on no trial of the task: the trials of an eye-calibration interlude shown in them
 (paid, though no trial of the task: `TaskSlice.interludes`), any on a trial that counts for no
 animal (`TaskSlice.uncounted`; the rig pays none), the tokens a person paid out (`payout`
-controls), and a token exchange whose trial wrote no line. An exchange whose trial has its line is
-in that line's fluid, and is counted once. A view whose source carries no control record, or a
+controls), and a token exchange whose trial wrote no line (`rig_outcome` missing: the trial may
+still be in the file, by its strobes). An exchange whose trial has its line is in that line's fluid,
+and is counted once. A view whose source carries no control record, or a
 control paying fluid that states no amount, leaves the total and its own part missing, with a note,
 never a total short by an unknown amount.
 `n_rewarded` counts the trials that commanded any. A trial with no fluid recorded counts toward
-neither its sum nor `n_rewarded`, with a note.
+neither its sum nor `n_rewarded`, with a note. **Where no trial's fluid is recorded, how much was
+commanded is not known, and not 0**: `n_rewarded`, `fluid_trials_ml` and `fluid_commanded_ml` are
+missing, with a note, as are `over_time`'s rewards; so for the other fluid, when none of the trials
+held apart has its own recorded.
 
 **A person's acts on a setting are counted as wl-xsavefile counts them** (its
 `events/rigrecords.py::acts` at `aa743b5`, the requester's decision of 2026-11-07, its design spec
@@ -59,6 +63,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from wl_xgameover.blocks import BlockResult, Figure, Metric
+from wl_xgameover.session import rig_scored
 from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
@@ -172,11 +177,16 @@ class SessionStats:
             span = float(stops.max() - starts.min())
 
         fluid = np.asarray(trials["fluid_ml"], dtype=float)
-        if (missing := int((~np.isfinite(fluid)).sum())):
+        known = np.isfinite(fluid)
+        missing = int((~known).sum())
+        if missing and missing == len(trials):
+            notes.append("no trial has its fluid recorded, so the fluid commanded on trials, the fluid commanded and "
+                         "the rewarded trials are not given")
+        elif missing:
             notes.append(f"{_count(missing, 'trial')} {'has' if missing == 1 else 'have'} no fluid recorded, so "
                          f"{'it counts' if missing == 1 else 'they count'} toward neither the fluid nor the rewarded")
-        rewarded = fluid > 0  # a missing fluid (NaN) is no reward
         total = len(trials)
+        rewarded = fluid > 0 if known.any() or not total else None  # a missing fluid (NaN) is no reward
 
         changes, change_notes = _in_runs(task.session.parameter_changes, task, "parameter change",
                                          "parameter-change record", "the acts on a setting")
@@ -193,7 +203,7 @@ class SessionStats:
             tokens, note = _stated(controls, _off_line(controls, task.session.trials), "token pay-out",
                                    "the other fluid")
             notes += note
-            other = None if tokens is None else [*aside, *tokens]
+            other = None if tokens is None or aside is None else [*aside, *tokens]
             paused = np.asarray(controls["kind"], dtype=object) == PAUSE
             by_rig = paused & (np.asarray(controls["by_kind"], dtype=object) == SYSTEM)
             n_pauses = int((paused & ~by_rig).sum())
@@ -206,11 +216,11 @@ class SessionStats:
             "n_runs": len(runs),
             "run_time_s": run_time,
             "span_s": span,
-            "n_rewarded": int(rewarded.sum()),
+            "n_rewarded": None if rewarded is None else int(rewarded.sum()),
             # fsum: a sum of 52 rewards of 0.1 mL is 5.2, not 5.1999999999999975.
-            "fluid_commanded_ml": None if manual is None or other is None else math.fsum(
-                [*fluid[np.isfinite(fluid)], *manual, *other]),
-            "fluid_trials_ml": math.fsum(fluid[np.isfinite(fluid)]),
+            "fluid_commanded_ml": None if rewarded is None or manual is None or other is None else math.fsum(
+                [*fluid[known], *manual, *other]),
+            "fluid_trials_ml": None if rewarded is None else math.fsum(fluid[known]),
             "fluid_manual_ml": None if manual is None else math.fsum(manual),
             "fluid_other_ml": None if other is None else math.fsum(other),
             "trials_per_min": total / (run_time / 60.0) if run_time else None,
@@ -227,7 +237,7 @@ class SessionStats:
         })
         over_time, note = _over_time(trials, rewarded, starts, stops, settings.bin_s)
         notes += note
-        figure = _figure(over_time, settings.bin_s)
+        figure = _figure(over_time, settings.bin_s, rewarded is not None)
         return BlockResult(metrics=metrics, tables={"per_run": per_run, "over_time": over_time}, figures=(figure,),
                            notes=tuple(notes))
 
@@ -253,7 +263,9 @@ def _stated(controls: Table, chosen: np.ndarray, one: str, part: str) -> tuple[l
 
 def _off_line(controls: Table, trials: Table) -> np.ndarray:
     """Which controls paid tokens' fluid that no trial's line holds: each pay-out, and each
-    exchange whose trial, by its run and its number, has no line."""
+    exchange whose trial, by its run and its number, has no line of the rig's: a trial the file holds
+    by its strobes alone (`rig_scored` false) has none."""
+    trials = trials.where(rig_scored(trials))
     lined = set(zip(trials["run_number"].tolist(), trials["trial_id"].tolist(), strict=True))
     return np.array([kind == PAYOUT or (kind == EXCHANGE and (run, _field(detail, "trial_number")) not in lined)
                      for kind, run, detail in zip(controls["kind"], controls["run_number"], controls["detail"],
@@ -265,9 +277,10 @@ _APART = {"interludes": "of eye-calibration dots shown again partway",
           "uncounted": "ended because another animal came to the screen, which counts for neither animal,"}
 
 
-def _fluid_apart(task: TaskSlice) -> tuple[list[float], list[str]]:
-    """The fluid of each trial in the task's runs that is held apart from its own, and the notes."""
-    amounts, notes = [], []
+def _fluid_apart(task: TaskSlice) -> tuple[list[float] | None, list[str]]:
+    """The fluid of each trial in the task's runs that is held apart from its own, and the notes; None
+    when some are, and none has its fluid recorded."""
+    amounts, notes, trials_apart = [], [], 0
     for part, what in _APART.items():
         trials = getattr(task, part)
         if trials is None or not len(trials):
@@ -275,12 +288,16 @@ def _fluid_apart(task: TaskSlice) -> tuple[list[float], list[str]]:
         fluid = np.asarray(trials["fluid_ml"], dtype=float)
         held = np.isfinite(fluid)
         amounts += fluid[held].tolist()
+        trials_apart += len(trials)
         many = len(trials) != 1
         notes.append(f"{_count(len(trials), 'trial')} {what} {'are' if many else 'is'} in no count here; "
                      f"{'their' if many else 'its'} fluid is in the other fluid")
         if (missing := int((~held).sum())):
             notes.append(f"{_count(missing, 'trial')} {what} {'has' if missing == 1 else 'have'} no fluid recorded, "
                          f"so {'it counts' if missing == 1 else 'they count'} toward no fluid")
+    if trials_apart and not amounts:
+        return None, [*notes, "none of them has its fluid recorded, so the other fluid and the fluid commanded are "
+                              "not given"]
     return amounts, notes
 
 
@@ -306,10 +323,11 @@ def _in_runs(table: Table | None, task: TaskSlice, row: str, record: str, what: 
     return table.where(np.isin(numbers, list(task.run_numbers))), notes
 
 
-def _over_time(trials: Table, rewarded: np.ndarray, starts: np.ndarray, stops: np.ndarray, bin_s: float
+def _over_time(trials: Table, rewarded: np.ndarray | None, starts: np.ndarray, stops: np.ndarray, bin_s: float
                ) -> tuple[Table, list[str]]:
     """The trials started, and those rewarded, in each `bin_s` from the first start to the last
-    stop (the runs', else the trials' own), and a note for the trials with no start time."""
+    stop (the runs', else the trials' own), and a note for the trials with no start time. The rewards
+    are missing where `rewarded` is None, not known."""
     times = np.asarray(trials["start_s"], dtype=float)
     timed = np.isfinite(times)
     notes = []
@@ -324,9 +342,9 @@ def _over_time(trials: Table, rewarded: np.ndarray, starts: np.ndarray, stops: n
     origin = float(edges.min())
     n_bins = max(1, math.ceil((float(edges.max()) - origin) / bin_s))
     index = np.minimum(((times[timed] - origin) // bin_s).astype(np.int64), n_bins - 1)
+    rewards = [None] * n_bins if rewarded is None else np.bincount(index[rewarded[timed]], minlength=n_bins)
     return Table({"bin_start_s": np.arange(n_bins, dtype=float) * bin_s,
-                  "trials": np.bincount(index, minlength=n_bins),
-                  "rewards": np.bincount(index[rewarded[timed]], minlength=n_bins)}), notes
+                  "trials": np.bincount(index, minlength=n_bins), "rewards": rewards}), notes
 
 
 def _bin(bin_s: float) -> str:
@@ -334,14 +352,15 @@ def _bin(bin_s: float) -> str:
     return f"{bin_s / 60:g} min" if bin_s % 60 == 0 else f"{bin_s:g} s"
 
 
-def _figure(over_time: Table, bin_s: float) -> Figure:
+def _figure(over_time: Table, bin_s: float, known: bool) -> Figure:
     """Each bin's trials filled in navy, and the rewarded trials among them over them in magenta
-    (the one accent), over minutes from the first run's start; counts tick in whole numbers."""
+    (the one accent), over minutes from the first run's start; counts tick in whole numbers. The
+    trials alone where the rewarded are not `known`."""
     from matplotlib.ticker import MaxNLocator
 
     from wl_xgameover.figures import MAGENTA, NAVY, new_figure, no_data
 
-    title = "Trials and rewards over time"
+    title = "Trials and rewards over time" if known else "Trials over time"
     fig = new_figure(6.0, 2.6)
     ax = fig.add_subplot()
     if not len(over_time):
@@ -352,7 +371,8 @@ def _figure(over_time: Table, bin_s: float) -> Figure:
     edges = np.arange(len(over_time) + 1, dtype=float) * bin_s / 60.0
     counts = np.asarray(over_time["trials"])
     ax.stairs(counts, edges, fill=True, color=NAVY, linewidth=0, label="Trials")
-    ax.stairs(np.asarray(over_time["rewards"]), edges, fill=True, color=MAGENTA, linewidth=0, label="Rewarded")
+    if known:
+        ax.stairs(np.asarray(over_time["rewards"]), edges, fill=True, color=MAGENTA, linewidth=0, label="Rewarded")
     # The steps' baseline holds the count axis at 0, its top 5% over the highest bin.
     ax.set_xlim(0.0, edges[-1])
     ax.yaxis.set_major_locator(MaxNLocator(integer=True, min_n_ticks=1))
@@ -362,6 +382,7 @@ def _figure(over_time: Table, bin_s: float) -> Figure:
     ax.set_title(title, pad=18)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=2, frameon=False, borderaxespad=0.1)
     alt = (f"The trials started in each {_bin(bin_s)} bin from the first run's start, "
-           f"{_count(int(counts.sum()), 'trial')} in all over {_count(len(over_time), 'bin')}, filled in navy, with the "
-           f"{int(np.sum(over_time['rewards']))} rewarded among them filled in magenta over them.")
+           f"{_count(int(counts.sum()), 'trial')} in all over {_count(len(over_time), 'bin')}, filled in navy"
+           + (f", with the {int(np.sum(over_time['rewards']))} rewarded among them filled in magenta over them."
+              if known else "; the rewarded trials are not known, since no trial has its fluid recorded."))
     return Figure(name="over_time", title=title, alt=alt, figure=fig)

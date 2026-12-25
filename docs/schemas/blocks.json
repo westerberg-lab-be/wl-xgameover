@@ -20,6 +20,12 @@
           "flaggable": false,
           "unit": "trials"
         },
+        "n_scored": {
+          "count": null,
+          "description": "The trials the rig's record has an outcome for; no other is scored.",
+          "flaggable": false,
+          "unit": "trials"
+        },
         "n_trials": {
           "count": null,
           "description": "Every trial of the task's runs that were analyzed.",
@@ -45,38 +51,39 @@
           "unit": "fraction"
         },
         "share_abort": {
-          "count": "n_trials",
-          "description": "The trials that ended abort, over every trial.",
+          "count": "n_scored",
+          "description": "The trials that ended abort, over the trials the rig's record has an outcome for.",
           "flaggable": true,
           "unit": "fraction"
         },
         "share_fixation_break": {
-          "count": "n_trials",
-          "description": "The trials that ended fixation_break, over every trial.",
+          "count": "n_scored",
+          "description": "The trials that ended fixation_break, over the trials the rig's record has an outcome for.",
           "flaggable": true,
           "unit": "fraction"
         },
         "share_no_fixation": {
-          "count": "n_trials",
-          "description": "The trials that ended no_fixation, over every trial.",
+          "count": "n_scored",
+          "description": "The trials that ended no_fixation, over the trials the rig's record has an outcome for.",
           "flaggable": true,
           "unit": "fraction"
         },
         "share_no_response": {
-          "count": "n_trials",
-          "description": "The trials that ended no_response, over every trial.",
+          "count": "n_scored",
+          "description": "The trials that ended no_response, over the trials the rig's record has an outcome for.",
           "flaggable": true,
           "unit": "fraction"
         },
         "share_wrong_target": {
-          "count": "n_trials",
-          "description": "The trials that ended wrong_target, over every trial.",
+          "count": "n_scored",
+          "description": "The trials that ended wrong_target, over the trials the rig's record has an outcome for.",
           "flaggable": true,
           "unit": "fraction"
         }
       },
       "name": "behavior_summary",
       "needs": [
+        "rig_outcomes",
         "trials"
       ],
       "settings": {
@@ -182,7 +189,7 @@
         },
         "n_microsaccades": {
           "count": null,
-          "description": "The microsaccades counted in the first epoch.",
+          "description": "The microsaccades counted in the first epoch; null when no trial was measured in it.",
           "flaggable": false,
           "unit": "microsaccades"
         },
@@ -387,6 +394,7 @@
       },
       "name": "outcome_grid",
       "needs": [
+        "rig_outcomes",
         "trials"
       ],
       "settings": {
@@ -496,6 +504,7 @@
       "needs": [
         "events",
         "eye_events",
+        "rig_outcomes",
         "trials"
       ],
       "settings": {
@@ -721,7 +730,7 @@
       "metrics": {
         "full_task": {
           "count": null,
-          "description": "1 when any trial ran with the training switch at `full_value`, else 0.",
+          "description": "1 when any trial ran with the training switch at `full_value`, else 0; null when no trial's line says how it stood.",
           "flaggable": false,
           "unit": "0 or 1"
         },
@@ -733,7 +742,7 @@
         },
         "n_stepped": {
           "count": null,
-          "description": "The trials whose outcome counted on their block's staircase.",
+          "description": "The trials whose outcome counted on their block's staircase; null when no trial of a staircased stage says whether it did.",
           "flaggable": false,
           "unit": "trials"
         },
@@ -788,6 +797,7 @@
       },
       "name": "staircase",
       "needs": [
+        "rig_outcomes",
         "trials"
       ],
       "settings": {

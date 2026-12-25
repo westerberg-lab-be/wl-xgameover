@@ -71,22 +71,22 @@ def test_it_is_registered_and_keeps_the_interface():
     assert blocks.BLOCKS["behavior_summary"] is BehaviorSummary
     assert blocks.block_problems(BehaviorSummary) == []
     assert (BehaviorSummary.name, BehaviorSummary.version, BehaviorSummary.needs) == (
-        "behavior_summary", 2, frozenset({"trials"}))
+        "behavior_summary", 2, frozenset({"trials", "rig_outcomes"}))
     defaults = BehaviorSummary.Settings()
     assert defaults.correct == ("correct", "correct_reject") == CORRECT
     assert defaults.answered == ANSWERED
     assert (defaults.last_n, defaults.by, defaults.bin_trials) == (50, ("block_type",), 50)
     metrics = BehaviorSummary.metrics
     assert set(metrics) == {
-        "percent_correct", "percent_correct_last_n", "n_answered", "n_last", "n_trials",
+        "percent_correct", "percent_correct_last_n", "n_answered", "n_last", "n_trials", "n_scored",
         "share_no_fixation", "share_fixation_break", "share_wrong_target", "share_abort", "share_no_response",
         "percent_correct_reject", "n_catch"}
     assert (metrics["percent_correct"].unit, metrics["percent_correct"].count) == ("fraction", "n_answered")
     assert (metrics["percent_correct_last_n"].unit, metrics["percent_correct_last_n"].count) == ("fraction", "n_last")
     assert (metrics["percent_correct_reject"].unit, metrics["percent_correct_reject"].count) == ("fraction", "n_catch")
     for key in ("share_no_fixation", "share_fixation_break", "share_wrong_target", "share_abort", "share_no_response"):
-        assert (metrics[key].unit, metrics[key].count) == ("fraction", "n_trials")
-    for key in ("n_answered", "n_last", "n_trials", "n_catch"):
+        assert (metrics[key].unit, metrics[key].count) == ("fraction", "n_scored")
+    for key in ("n_answered", "n_last", "n_trials", "n_scored", "n_catch"):
         assert (metrics[key].unit, metrics[key].count) == ("trials", None)
     assert not metrics["n_last"].flaggable and not metrics["n_catch"].flaggable
 

@@ -70,7 +70,7 @@ def test_a_block_breaking_the_interface_is_named():
     assert blocks.block_problems(Bad) == [
         "name: 'Bad-Name' breaks the name rule",
         "version: 0 is not a whole number from 1",
-        "needs: 'spikes' is not one of trials, events, eye_events, pupil, units, rf",
+        "needs: 'spikes' is not one of trials, rig_outcomes, events, eye_events, pupil, units, rf",
         "Settings: does not forbid unknown settings (extra='forbid')",
         "metrics: 'Value' breaks the name rule",
         "metrics.count_of: not a Metric",

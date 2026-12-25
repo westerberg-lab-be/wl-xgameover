@@ -222,7 +222,7 @@ class Staircase:
     #: success, as the rig's; 2 since `settled_value` became Levitt's estimate (the PI,
     #: 2026-12-06), the median of the last `settle_n` stepped trials before.
     version = 3
-    needs = frozenset({"trials"})
+    needs = frozenset({"trials", "rig_outcomes"})
 
     class Settings(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -278,9 +278,11 @@ class Staircase:
                             count="n_stepped_last"),
         "percent_correct_stepped": Metric("fraction", "Correct over the stepped trials of every stage.",
                                           count="n_stepped"),
-        "n_stepped": Metric("trials", "The trials whose outcome counted on their block's staircase.",
+        "n_stepped": Metric("trials", "The trials whose outcome counted on their block's staircase; null when no "
+                                      "trial of a staircased stage says whether it did.",
                             flaggable=False),
-        "full_task": Metric("0 or 1", "1 when any trial ran with the training switch at `full_value`, else 0.",
+        "full_task": Metric("0 or 1", "1 when any trial ran with the training switch at `full_value`, else 0; "
+                                           "null when no trial's line says how it stood.",
                             flaggable=False),
         "stage_change_from_last": Metric("stages", "`stage_reached` less the last earlier session's.",
                                          flaggable=False),
@@ -297,7 +299,12 @@ class Staircase:
         block_types = np.asarray(trials["block_type"], dtype=object)
         stepped = np.asarray(trials["stepped"], dtype=float) == 1
         correct = np.isin(np.asarray(trials["outcome"], dtype=object), list(settings.correct))
-        notes = [f"variables: {stage!r} is not one of the stages, so its staircase is not read"
+        # A stage with no staircase steps nothing; one with a staircase says 0 or 1 on its trials' lines.
+        in_staircase = np.isin(block_types, [stage for stage in settings.stages if stage in settings.variables])
+        said = bool(not in_staircase.any() or np.isin(np.asarray(trials["stepped"], dtype=float), (0, 1)).any())
+        notes = [] if said else ["no trial of a staircased stage says whether it stepped, so the stepped trials are "
+                                 "not counted"]
+        notes += [f"variables: {stage!r} is not one of the stages, so its staircase is not read"
                  for stage in settings.variables if stage not in settings.stages]
         notes += [f"block type {block_type!r} is not one of the stages, so it counts toward none"
                   for block_type in sorted({plain(value) for value in block_types} - set(settings.stages),
@@ -330,16 +337,19 @@ class Staircase:
         bar_correct, bar_n, bar_notes = _stage_bar(trials, values, settings)
         notes += bar_notes
         earlier = past.values(f"{self.name}.stage_reached", self.version, task.session.identity.session_datetime)
-        shaping = np.asarray(trials["shaping"], dtype=object)
+        shaping = [plain(value) for value in trials["shaping"]]
+        switched = any(value not in (None, "") for value in shaping)
+        if not switched:
+            notes.append("no trial's line says how the training switch stood, so full_task is not given")
         metrics = {
             "stage_reached": stage_reached,
             "stage_hardest_value": float(last.found[-1]) if last else None,
             "settled_value": settled_value,
-            "n_stepped_last": len(last.values) if last else 0,
+            "n_stepped_last": len(last.values) if last else 0 if said else None,
             "reversals": reversals(list(last.found)) if last else None,
             "percent_correct_stepped": fraction(int((correct & stepped).sum()), n_stepped),
-            "n_stepped": n_stepped,
-            "full_task": int(bool(np.any(shaping == settings.full_value))),
+            "n_stepped": n_stepped if said else None,
+            "full_task": int(settings.full_value in shaping) if switched else None,
             "stage_change_from_last": (stage_reached - int(earlier[-1][1])
                                        if earlier and stage_reached is not None else None),
             "percent_correct_stage_bar": fraction(bar_correct, bar_n),

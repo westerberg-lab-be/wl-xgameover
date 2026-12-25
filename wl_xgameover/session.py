@@ -26,6 +26,18 @@ what they are still part of (the fluid the run commanded).
 and wl-xsavefile's condition counts hold none. It is held apart too, as `TaskSlice.uncounted`. **One
 ended `left`, the animal walking away, is that animal's own trial**: it stays, counted among the
 trials, and is neither right nor wrong (the same section, and wl-xcon's `task.staircase_verdict`).
+
+**A trial without the rig's own outcome is not scored at all.**
+- *Decided:* 2026-12-25, an engineering default, not the PI's: a trial the rig's record has no
+  outcome for (`rig_outcome` missing: a line never written, as when a crash cut the trial) counts
+  neither right nor wrong, whatever it strobed. The strobed vocabulary is shorter: its `abort`
+  covers trials the rig scores wrong and trials it does not score, so taking it for the rig's word
+  moves the score, and leaving out only the unclear ones would push the score up.
+- *Where:* such a trial keeps its strobed outcome under a word of its own, `strobed_<outcome>`
+  (`strobed`), which is in no block's `correct`, `answered` or `outcomes`. It stays among the trials
+  and in every count of them. A block that scores answers `needs` `rig_outcomes` (`has_rig_outcomes`):
+  its numbers and its task's row say how many trials were not scored and why, and with no rig
+  outcome at all it is skipped, so nothing resting on it is evaluable.
 """
 
 from __future__ import annotations
@@ -106,6 +118,23 @@ def is_counted(interlude: object, outcome: object) -> bool:
     """Whether a trial is one of its task's and its animal's: no interlude's, and not ended
     `ANIMAL_CHANGED`."""
     return not plain(interlude) and plain(outcome) != ANIMAL_CHANGED
+
+
+#: Before the outcome a trial strobed, where the rig's record has none of its own (the module's docstring).
+STROBED = "strobed_"
+
+
+def strobed(outcome: str | None) -> str:
+    """The outcome of a trial the rig's record has none for: what it strobed, said as such."""
+    return STROBED + (outcome or "nothing")
+
+
+def rig_scored(trials: Table) -> np.ndarray:
+    """Which trials the rig's record has an outcome for. All of them where the trials have no column
+    `rig_outcome`: a source whose only outcomes are the rig's."""
+    if not trials.has("rig_outcome"):
+        return np.ones(len(trials), dtype=bool)
+    return np.array([plain(word) not in (None, "") for word in trials["rig_outcome"]], dtype=bool)
 
 
 #: A trial column holding a setting whose value varied across the session's trials: `setting_<name>`.

@@ -20,7 +20,10 @@ import numpy as np
 import pytest
 from _blocks import declare
 
-from wl_xgameover import cli, preproc, session
+from wl_xgameover import behavior_summary as summary, cli, preproc, reaction_times, session
+from wl_xgameover.figures import polish_problems
+from wl_xgameover.past import Past
+from wl_xgameover.session_stats import SessionStats
 
 #: Every frozen case, by layout. A new one is added here when the pin moves to it.
 CASES = {
@@ -222,14 +225,139 @@ def test_a_file_without_the_rig_s_record_says_so_and_knows_no_controls(frozen, m
         del trials[name]
     view = _read_as(monkeypatch, path, trials=trials, controls=None, parameter_changes=None, conditions=None,
                     blocks=None, stimuli=None, stimulus_objects=None, series={})
-    assert view.trials["outcome"].tolist() == strobed
-    assert view.notes == ("9 of 9 trials have no outcome in the rig's record, so theirs is the one strobed, which "
-                          "does not say why a trial was aborted",)
+    assert view.trials["outcome"].tolist() == [f"strobed_{word}" for word in strobed]
+    assert view.notes == ("9 of 9 trials have no outcome in the rig's record, so none of them is scored; each keeps "
+                          "the outcome strobed, as strobed_<outcome>",)
     assert (view.controls, view.parameter_changes, view.eye, view.conditions) == (None, None, None, {})
     row = view.trials.rows()[0]
     assert (row["fluid_ml"], row["stepped"], row["eased"], row["trial_kind"], row["block_type"], row["set_size"]) == (
         None, -1, 0, None, None, None)
     assert len(view.blocks) == 0
+
+
+def _trials_without(path: Path, *unlined: int, **more) -> dict:
+    """The file's trials with no line of the rig's for the rows `unlined`: their strobes alone, as a
+    trial cut by a crash leaves them."""
+    trials = {name: np.array(values, dtype=object if values.dtype.kind == "U" else values.dtype)
+              for name, values in preproc._reader("nwb.read").read_session(path).trials.items()}
+    for name, missing in {"rig_outcome": "", "fluid_ml": math.nan, "stepped": -1, "shaping": "", **more}.items():
+        if name in trials:
+            trials[name][list(unlined)] = missing
+    return {name: values.astype(str) if values.dtype.kind == "O" else values for name, values in trials.items()}
+
+
+#: Every block that scores answers, with a bound on percent correct and on the staircase's rate.
+SCORES = """
+[[blocks]]
+name = "outcome_grid"
+[blocks.settings]
+by = ["condition"]
+[[blocks]]
+name = "staircase"
+[blocks.settings]
+stages = ["b0", "b1", "b2"]
+[[blocks]]
+name = "reaction_times"
+[blocks.settings]
+go_code = 32
+[[expectations]]
+id = "correct"
+metric = "behavior_summary.percent_correct"
+at_least = 0.1
+basis = "engineering: any value shows it"
+[[expectations]]
+id = "stepped"
+metric = "staircase.percent_correct_stepped"
+at_least = 0.1
+basis = "engineering: any value shows it"
+"""
+
+
+def test_a_trial_without_the_rig_s_outcome_is_scored_neither_way(frozen, tmp_path, monkeypatch):
+    """Three of 78 trials lose their line, one strobed correct, one an abort and one no response: the
+    scores are those of the other 75, and each of the three stays, as strobed."""
+    path = _file(frozen, 1, "fuzz-blfo8er8")
+    held = preproc._reader("nwb.read").read_session(path).trials
+    strobed, rig = held["outcome"].tolist(), held["rig_outcome"].tolist()
+    gone = [strobed.index("correct"), rig.index("no_fixation"), strobed.index("no_response")]
+    whole = preproc.open_nwb(path)
+    (name,) = whole.tasks()
+    left = [word for row, word in enumerate(rig) if row not in gone]
+    answered = [word for word in left if word in summary.ANSWERED]
+    correct = [word for word in answered if word in summary.CORRECT]
+    declare(tmp_path / "xtasks", name, "behavior_summary", "session_stats", extra=SCORES)
+    _read_as(monkeypatch, path, trials=_trials_without(path, *gone))
+    folder = _analyze(path, tmp_path)
+
+    (row,) = json.loads((folder / "manifest.json").read_text())["tasks"]
+    said = "3 of 78 trial(s) have no outcome in the rig's record, so they are not scored, whatever they strobed"
+    assert any(said in note for note in row["notes"])
+    numbers = {block: json.loads((folder / name / block / "numbers.json").read_text())
+               for block in ("behavior_summary", "outcome_grid", "session_stats", "staircase")}
+    for block in ("behavior_summary", "outcome_grid", "staircase"):
+        assert any(said in note for note in numbers[block]["notes"]), block
+    metrics = numbers["behavior_summary"]["metrics"]
+    assert (metrics["n_trials"], metrics["n_scored"], metrics["n_answered"]) == (78, 75, len(answered))
+    assert metrics["percent_correct"] == len(correct) / len(answered)
+    # A share is of the trials scored, so the three do not push it down either.
+    assert metrics["share_no_fixation"] == left.count("no_fixation") / 75
+    ended = {row["outcome"]: (row["n"], row["share"]) for row in numbers["behavior_summary"]["tables"]["by_outcome"]}
+    assert {word: ended[word] for word in ended if word.startswith("strobed_")} == {
+        "strobed_abort": (1, None), "strobed_correct": (1, None), "strobed_no_response": (1, None)}
+    assert ended["correct"] == (left.count("correct"), left.count("correct") / 75)
+    cells = numbers["outcome_grid"]["tables"]["cells"]
+    assert sum(cell["n"] for cell in cells) == 78 and sum(cell["n_answered"] for cell in cells) == len(answered)
+    assert sum(cell["n_strobed_correct"] for cell in cells) == 1
+    assert numbers["session_stats"]["metrics"]["total_trials"] == 78
+
+
+def test_a_reaction_time_is_of_a_trial_the_rig_scored(frozen, monkeypatch):
+    path = _file(frozen, 1, "eye")
+    settings = reaction_times.ReactionTimes.Settings(go_code=32)
+
+    def considered(view):
+        (name,) = view.tasks()
+        result = reaction_times.ReactionTimes().run(view.for_task(name), settings, Past.empty())
+        return result.metrics["n_considered"]
+
+    assert considered(preproc.open_nwb(path)) == 5
+    assert considered(_read_as(monkeypatch, path, trials=_trials_without(path, 0, 3))) == 3
+
+
+def test_a_file_without_the_rig_s_outcomes_has_no_score_and_says_why(frozen, tmp_path, monkeypatch):
+    path = _file(frozen, 1, "fuzz-blfo8er8")
+    (name,) = preproc.open_nwb(path).tasks()
+    declare(tmp_path / "xtasks", name, "behavior_summary", "session_stats", extra=SCORES)
+    _read_as(monkeypatch, path, trials=_trials_without(path, *range(78)))
+    folder = _analyze(path, tmp_path)
+    report = json.loads((folder / name / "report.json").read_text())
+    why = "no trial of this task has an outcome in the rig's record, so none is scored"
+    status = {entry["name"]: (entry["status"], entry["reason"]) for entry in report["blocks"]}
+    assert status.pop("session_stats") == ("ran", "")
+    assert set(status) == {"behavior_summary", "outcome_grid", "staircase", "reaction_times"}
+    assert {state for state, _ in status.values()} == {"skipped"}
+    assert all(reason.startswith(why) for _, reason in status.values())  # this file has no eye data either
+    assert [(item["result"], item["value"]) for item in report["expectations"]] == [("not_evaluable", None)] * 2
+    assert all(why in item["reason"] for item in report["expectations"])
+    # The trials are counted all the same.
+    stats = json.loads((folder / name / "session_stats" / "numbers.json").read_text())
+    assert stats["metrics"]["total_trials"] == 78
+
+
+def test_a_trial_that_strobed_no_outcome_is_named_so(frozen, monkeypatch):
+    path = _file(frozen, 1, "demo")
+    view = _read_as(monkeypatch, path, trials=_trials_without(path, 3, outcome=""))
+    assert view.trials["outcome"].tolist() == ["correct"] * 3 + ["strobed_nothing"]
+    assert view.trials["rig_outcome"].tolist() == ["correct"] * 3 + [None]
+
+
+def test_the_events_are_in_the_stream_s_order_whatever_the_table_s(frozen, monkeypatch):
+    path = _file(frozen, 1, "fuzz-mqar0dl2")
+    right = preproc.open_nwb(path).events
+    table = preproc._reader("nwb.read").read_session(path).task_events
+    shuffled = np.random.default_rng(0).permutation(len(table["code"]))
+    got = _read_as(monkeypatch, path, task_events={name: values[shuffled] for name, values in table.items()}).events
+    assert len(right) > 50 and got.rows() == right.rows()
 
 
 def test_the_rig_s_own_word_is_the_outcome(frozen):
@@ -337,6 +465,40 @@ def test_tokens_paid_out_are_in_the_fluid_commanded(frozen, tmp_path):
     assert metrics["fluid_trials_ml"] == pytest.approx(0.9) and metrics["fluid_manual_ml"] == 0
     assert metrics["fluid_other_ml"] == pytest.approx(0.2)
     assert metrics["fluid_commanded_ml"] == pytest.approx(1.1)
+
+
+def test_an_exchange_on_a_trial_with_no_line_is_in_the_fluid_commanded(frozen, monkeypatch):
+    """The same file with its third trial cut before its line was written: the trial is still in the
+    file, by its strobes, but no line holds the 0.2 mL exchanged on it."""
+    path = _file(frozen, 5, "rewards")
+    view = _read_as(monkeypatch, path, trials=_trials_without(path, 2))
+    assert len(view.trials) == 5 and view.trials["rig_outcome"].tolist()[2] is None
+    (name,) = view.tasks()
+    metrics = SessionStats().run(view.for_task(name), SessionStats.Settings(), Past.empty()).metrics
+    assert metrics["fluid_trials_ml"] == pytest.approx(0.5)
+    assert metrics["fluid_other_ml"] == pytest.approx(0.4)
+    assert metrics["fluid_commanded_ml"] == pytest.approx(0.9)
+
+
+def test_fluid_the_record_does_not_hold_is_missing_not_none_given(frozen):
+    """The kiosk's day writes no fluid on any line: how much it gave is not known, and not 0."""
+    view = preproc.open_nwb(_file(frozen, 2, "kiosk-day"))
+    (name,) = view.tasks()
+    result = SessionStats().run(view.for_task(name), SessionStats.Settings(), Past.empty())
+    assert {key: result.metrics[key] for key in ("n_rewarded", "fluid_trials_ml", "fluid_other_ml",
+                                                 "fluid_commanded_ml")} == dict.fromkeys(
+        ("n_rewarded", "fluid_trials_ml", "fluid_other_ml", "fluid_commanded_ml"))
+    assert result.metrics["fluid_manual_ml"] == 0.0  # its controls are known: none was a reward
+    assert any("no trial has its fluid recorded, so the fluid commanded on trials, the fluid commanded and the "
+               "rewarded trials are not given" in note for note in result.notes)
+    over_time = result.tables["over_time"].rows()
+    assert sum(row["trials"] for row in over_time) == 2
+    assert {row["rewards"] for row in over_time} == {None}
+    (figure,) = result.figures
+    assert "rewarded trials are not known" in figure.alt and "0 rewarded" not in figure.alt
+    assert figure.title == "Trials over time"
+    (axes,) = figure.figure.axes
+    assert axes.get_legend_handles_labels()[1] == ["Trials"] and polish_problems(figure.figure) == []
 
 
 EVERY = """

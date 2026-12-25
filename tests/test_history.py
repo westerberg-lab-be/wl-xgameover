@@ -58,7 +58,7 @@ def _session(day: int, *, demo: bool = False, config: str | None = None, stage: 
     """Day `day`'s session: `day % 5 + 1` of 6 trials correct; Alone before day 10 and Crowd from
     it; config `standard` before day 15 and `harder` from it."""
     stage = stage or ("Alone" if day < 10 else "Crowd")
-    trials = [SimTrial("correct" if k <= day % 5 else "wrong_target", block_type=stage) for k in range(6)]
+    trials = [SimTrial("correct" if k <= day % 5 else "wrong_target", block_type=stage, shaping="on") for k in range(6)]
     view = sim.synthetic_session(trials, session_datetime=START + dt.timedelta(days=day), demo=demo)
     rows = view.runs.rows()
     for row in rows:

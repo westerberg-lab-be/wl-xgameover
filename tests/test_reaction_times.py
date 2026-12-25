@@ -86,7 +86,7 @@ def test_it_is_registered_and_keeps_the_interface():
     assert blocks.BLOCKS["reaction_times"] is ReactionTimes
     assert blocks.block_problems(ReactionTimes) == []
     assert (ReactionTimes.name, ReactionTimes.version, ReactionTimes.needs) == (
-        "reaction_times", 1, frozenset({"trials", "events", "eye_events"}))
+        "reaction_times", 1, frozenset({"trials", "rig_outcomes", "events", "eye_events"}))
     defaults = ReactionTimes.Settings(go_code=4139)
     assert defaults.model_dump() == {
         "go_code": 4139, "rig_onset_code": None, "detector": "engbert_kliegl", "trace": "conjunction",

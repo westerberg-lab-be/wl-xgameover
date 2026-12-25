@@ -198,6 +198,9 @@ def test_a_trial_without_its_align_code_is_left_out_and_counted():
     none = _run(_session([SimTrial("correct", go_s=None)] * 2, [_micro(1, (0.1,))]))
     assert (none.metrics["n_epoch_trials"], none.metrics["microsaccade_rate_hz"],
             none.metrics["microsaccade_amplitude_deg"]) == (0, None, None)
+    # Nothing was measured, so how many there were is not known: no row says 0.
+    assert none.metrics["n_microsaccades"] is None
+    assert {row["n_microsaccades"] for row in none.tables["rates_by_group"].rows()} == {None}
     assert "after_go: 2 trials have no code 4139, so they are left out of the epoch" in none.notes
 
 
@@ -511,7 +514,7 @@ def test_an_empty_slice_gives_missing_numbers():
     nothing = dataclasses.replace(task, trials=task.trials.where([False]))
     result = _run(nothing, epochs=TWO, pupil_baseline="fixation")
     assert result.metrics == {"microsaccade_rate_hz": None, "n_epoch_trials": 0, "microsaccade_amplitude_deg": None,
-                              "n_microsaccades": 0, "pupil_baseline": None, "n_baseline_trials": 0,
+                              "n_microsaccades": None, "pupil_baseline": None, "n_baseline_trials": 0,
                               "pupil_change": None, "n_change_trials": 0,
                               "blink_rate_hz": result.metrics["blink_rate_hz"]}
     assert result.tables["rates_by_group"].rows() == [] and result.tables["pupil_by_group"].rows() == []

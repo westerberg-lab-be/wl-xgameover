@@ -57,8 +57,9 @@ DECLARATION_FILE = "analysis.toml"
 FORMAT = 1
 #: When a block may run: live during the session, after wl-xsavefile, or both.
 WHEN = ("online", "offline", "both")
-#: What a live source carries (XE1): the trial's record line, and nothing else yet.
-LIVE_NEEDS = frozenset({"trials"})
+#: What a live source carries (XE1): the trial's record line, and so the rig's outcome, and
+#: nothing else yet.
+LIVE_NEEDS = frozenset({"trials", "rig_outcomes"})
 #: A block needing any of these gives neural metrics, which the PI's rule (2026-12-06) compares only
 #: with the same animal in the same brain area, per insertion (wl-xsavefile's P5 answer, its `d0c19d1`).
 #: The past reports carry no area until the neural blocks exist (the plan's phase 2, Task N1, waiting

@@ -105,7 +105,7 @@ class ReactionTimes:
 
     name = "reaction_times"
     version = 1
-    needs = frozenset({"trials", "events", "eye_events"})
+    needs = frozenset({"trials", "rig_outcomes", "events", "eye_events"})
 
     class Settings(BaseModel):
         model_config = ConfigDict(extra="forbid")

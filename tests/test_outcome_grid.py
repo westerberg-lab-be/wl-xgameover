@@ -58,7 +58,8 @@ def _popout():
 def test_it_is_registered_and_keeps_the_interface():
     assert blocks.BLOCKS["outcome_grid"] is OutcomeGrid
     assert blocks.block_problems(OutcomeGrid) == []
-    assert (OutcomeGrid.name, OutcomeGrid.version, OutcomeGrid.needs) == ("outcome_grid", 2, frozenset({"trials"}))
+    assert (OutcomeGrid.name, OutcomeGrid.version, OutcomeGrid.needs) == (
+        "outcome_grid", 2, frozenset({"trials", "rig_outcomes"}))
     defaults = OutcomeGrid.Settings()
     assert defaults.by == ("condition", "target_place")
     assert defaults.correct == behavior_summary.BehaviorSummary.Settings().correct == behavior_summary.CORRECT

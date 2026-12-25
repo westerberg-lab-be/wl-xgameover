@@ -204,6 +204,10 @@ def test_each_need_says_why_it_is_unmet(need, reason):
         needs = frozenset({need})
 
     empty = _view().for_task("sim_task", runs=[])
+    if need == "rig_outcomes":  # no trials is its own reason: this one is trials whose outcomes are not the rig's
+        assert runner.unmet_needs(Needy, empty) == []
+        trials = [{**row, "rig_outcome": None} for row in _view().trials.rows()]
+        empty = dataclasses.replace(_view(), trials=Table.from_rows(trials)).for_task("sim_task")
     assert runner.unmet_needs(Needy, empty) == [reason]
 
 

@@ -81,8 +81,8 @@ def _three_down_one_up(outcomes, start=4, floor=4, ceiling=12):
     return values
 
 
-def _crowd(values, outcomes, stepped=1, block_type="Crowd", setting="set_size"):
-    return [SimTrial(outcome, block_type=block_type, stepped=stepped, settings={setting: value})
+def _crowd(values, outcomes, stepped=1, block_type="Crowd", setting="set_size", shaping="on"):
+    return [SimTrial(outcome, block_type=block_type, stepped=stepped, shaping=shaping, settings={setting: value})
             for value, outcome in zip(values, outcomes, strict=True)]
 
 
@@ -119,7 +119,8 @@ OUTCOMES = (["correct"] * 6 + ["wrong_target"] + ["correct"] * 3 + ["no_response
 def test_it_is_registered_and_keeps_the_interface():
     assert blocks.BLOCKS["staircase"] is Staircase
     assert blocks.block_problems(Staircase) == []
-    assert (Staircase.name, Staircase.version, Staircase.needs) == ("staircase", 3, frozenset({"trials"}))
+    assert (Staircase.name, Staircase.version, Staircase.needs) == (
+        "staircase", 3, frozenset({"trials", "rig_outcomes"}))
     settings = Staircase.Settings(stages=("Alone",))
     assert settings.model_dump() == {"stages": ("Alone",), "variables": {}, "skip_reversals": 2, "min_reversals": 6,
                                      "correct": ("correct", "correct_reject"), "answered": ANSWERED, "hardest": {},
@@ -242,6 +243,18 @@ def test_unstepped_trials_are_left_out_of_the_path_and_the_rate():
     assert none.tables["path"].rows() == []
 
 
+def test_what_no_line_says_is_missing_not_none():
+    """No line says whether its trial stepped, or how the training switch stood: neither is a 0."""
+    unsaid = _run(_slice(sim.synthetic_session(_crowd([4, 5], ["correct", "abort"], stepped=-1, shaping=None))))
+    assert [unsaid.metrics[key] for key in ("n_stepped", "n_stepped_last", "percent_correct_stepped", "full_task")] == [
+        None] * 4
+    assert any("no trial of a staircased stage says whether it stepped" in note for note in unsaid.notes)
+    assert any("no trial's line says how the training switch stood" in note for note in unsaid.notes)
+    # A stage with no staircase steps nothing, which its lines need not say.
+    alone = _run(_slice(sim.synthetic_session(_stages("Alone"))))
+    assert (alone.metrics["n_stepped"], alone.metrics["n_stepped_last"]) == (0, 0)
+
+
 def _past(*stages, version=Staircase.version, block="staircase"):
     """Earlier sessions, a day apart before `WHEN`, each reaching `stages[k]`."""
     sessions = []
@@ -281,7 +294,7 @@ def test_stage_reached_and_change_from_last():
 def test_a_session_in_no_stage_reaches_none_and_says_why():
     result = _run(_slice(sim.synthetic_session(_stages("Warm-up", "Warm-up", "Other"))), _past(1))
     assert (result.metrics["stage_reached"], result.metrics["stage_change_from_last"]) == (None, None)
-    assert result.notes == ("block type 'Other' is not one of the stages, so it counts toward none",
+    assert result.notes[:2] == ("block type 'Other' is not one of the stages, so it counts toward none",
                             "block type 'Warm-up' is not one of the stages, so it counts toward none")
 
 
@@ -322,7 +335,7 @@ def test_full_task_is_marked():
 
     assert full(["on", "on", "full", "on"]) == 1
     assert full(["on", "frozen", None]) == 0
-    assert full([None]) == 0
+    assert full([None]) is None  # no line says, as before wl-xcon wrote the switch
     assert full(["full"], full_value="whole") == 0
     assert full(["on", "whole"], full_value="whole") == 1
 

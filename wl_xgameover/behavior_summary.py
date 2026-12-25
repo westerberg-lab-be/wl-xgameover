@@ -55,6 +55,11 @@ by a test. Each rule, in the form of wl-xcon's
 - *Where:* `ANSWERED` here (it was there already), and `n_catch`, whose catches it ends one of.
 - *Basis:* PI decision.
 
+**A trial without the rig's own outcome is scored neither way** (an engineering default, stated in
+`session`): its outcome is `strobed_<outcome>`, which is no answer, so it is in no percent correct,
+no "last" and no share. It is one of `n_trials`, not of `n_scored`, and `by_outcome` lists it with no
+share. The bars alone show it among the others, as strobed, since they show how every trial ended.
+
 **A catch trial is known by its array, or by how it ended** (XE-004, the coordinator's ruling of
 2026-12-06): a trial whose array names no target (a `set_size` with a null `target_place`,
 `session.ARRAY_COLUMNS`) is a catch however it ended, and so is one that ended `correct_reject`,
@@ -102,7 +107,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from wl_xgameover.blocks import BlockResult, Figure, Metric
-from wl_xgameover.session import key_column
+from wl_xgameover.session import STROBED, key_column, rig_scored
 from wl_xgameover.table import Table, plain
 
 if TYPE_CHECKING:
@@ -140,7 +145,7 @@ ANSWERED: tuple[str, ...] = (*(outcome for outcome, family in FAMILIES.items()
                              "abort", "no_response", "target_break", "catch_break")
 #: The outcomes only a catch trial ends in.
 CATCH: tuple[str, ...] = ("correct_reject", "false_alarm", "catch_break")
-#: The outcomes whose share of every trial is a metric, `share_<outcome>`.
+#: The outcomes whose share of the trials with the rig's outcome is a metric, `share_<outcome>`.
 SHARES: tuple[str, ...] = ("no_fixation", "fixation_break", "wrong_target", "abort", "no_response")
 
 #: The other outcomes' colors in the outcome bars; `correct` takes the lab's one accent, magenta.
@@ -437,7 +442,7 @@ class BehaviorSummary:
     name = "behavior_summary"
     #: 2 since `no_response` is an answer, and wrong (the PI, 2026-12-07); 1 left it out.
     version = 2
-    needs = frozenset({"trials"})
+    needs = frozenset({"trials", "rig_outcomes"})
 
     class Settings(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -462,8 +467,10 @@ class BehaviorSummary:
         "n_last": Metric("trials", "The answered trials `percent_correct_last_n` is over: `last_n`, or every "
                                    "answered trial when there are fewer.", flaggable=False),
         "n_trials": Metric("trials", "Every trial of the task's runs that were analyzed."),
-        **{f"share_{outcome}": Metric("fraction", f"The trials that ended {outcome}, over every trial.",
-                                      count="n_trials") for outcome in SHARES},
+        "n_scored": Metric("trials", "The trials the rig's record has an outcome for; no other is scored.",
+                           flaggable=False),
+        **{f"share_{outcome}": Metric("fraction", f"The trials that ended {outcome}, over the trials the rig's "
+                                                  f"record has an outcome for.", count="n_scored") for outcome in SHARES},
         "percent_correct_reject": Metric("fraction", "correct_reject over the answered catch trials (n_catch).",
                                          count="n_catch"),
         "n_catch": Metric("trials", "The answered catch trials: those whose array names no target, answered, and "
@@ -473,7 +480,7 @@ class BehaviorSummary:
     def run(self, task: TaskSlice, settings: BaseModel, past: Past) -> BlockResult:
         trials = in_trial_order(task.trials)
         outcomes = np.asarray(trials["outcome"], dtype=object)
-        n_trials = len(trials)
+        n_trials, n_scored = len(trials), int(rig_scored(trials).sum())
         n_answered, n_correct = counts(outcomes, settings.correct, settings.answered)
         answered_outcomes = outcomes[np.isin(outcomes, list(settings.answered))]
         last = answered_outcomes[max(0, len(answered_outcomes) - settings.last_n):]
@@ -485,7 +492,8 @@ class BehaviorSummary:
             "percent_correct": fraction(n_correct, n_answered),
             "percent_correct_last_n": fraction(last_correct, n_last),
             "n_answered": n_answered, "n_last": n_last, "n_trials": n_trials,
-            **{f"share_{outcome}": fraction(int((outcomes == outcome).sum()), n_trials) for outcome in SHARES},
+            "n_scored": n_scored,
+            **{f"share_{outcome}": fraction(int((outcomes == outcome).sum()), n_scored) for outcome in SHARES},
             "percent_correct_reject": fraction(rejected, n_catch),
             "n_catch": n_catch,
         }
@@ -493,7 +501,8 @@ class BehaviorSummary:
         order = outcome_order(outcomes)
         by_outcome = Table.from_rows(
             [{"outcome": outcome, "family": family_of(outcome), "n": int((outcomes == outcome).sum()),
-              "share": fraction(int((outcomes == outcome).sum()), n_trials)} for outcome in order],
+              "share": None if outcome.startswith(STROBED) else fraction(int((outcomes == outcome).sum()), n_scored)}
+             for outcome in order],
             columns=("outcome", "family", "n", "share"))
 
         trials, kept, notes = present_columns(trials, settings.by, task.session.conditions)
