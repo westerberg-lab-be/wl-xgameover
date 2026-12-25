@@ -262,3 +262,12 @@ def test_the_slope_takes_a_setting_by_its_own_name():
     assert [note for note in by_name.notes if note.startswith("slope")] == []
     assert [note for note in slope(slope_by="ring").notes if note.startswith("slope")] == [
         "slope: one level of 'ring' holds a reaction time, and a slope takes two or more"]
+
+
+def test_a_result_s_units_and_session_only_name_declared_metrics():
+    block = blocks.BLOCKS["behavior_summary"]
+    metrics = dict.fromkeys(block.metrics)
+    assert blocks.result_problems(block, blocks.BlockResult(metrics, units={"n_trials": "u"},
+                                                            session_only=("n_trials",))) == []
+    assert blocks.result_problems(block, blocks.BlockResult(metrics, units={"x": "u"}, session_only=("y",))) == [
+        "units names 'x', a metric it does not declare", "session_only names 'y', a metric it does not declare"]

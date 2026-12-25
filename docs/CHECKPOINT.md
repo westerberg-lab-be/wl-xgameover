@@ -21,7 +21,11 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
   reader (`preproc.open_nwb`), tested on each of its frozen files (`tests/test_nwb_files.py`). A file
   the reader refuses is exit 5 and one line on stderr, which wl-xsavefile matches word for word. Rig
   records (`preproc.read_rig_session`) are for tests and samples. Interlude trials are held apart
-  from a task's own, and their fluid is counted in the session's total.
+  from a task's own, and their fluid is counted in the session's total. A kiosk's trial ended
+  `animal_changed` counts for neither animal; one ended `left` is its animal's, and no answer.
+- **A pupil in the older tracker's pixels** is the longer axis of the fitted ellipse, relative and
+  unchecked: its metrics are `session_only` in `numbers.json`, and no flag, expectation or history
+  compares them with anything.
 - **The pop-out's declaration** is on wl-xtasks' `main`; answers are scored as the rig's bar scores
   them on every outcome, which a test holds to wl-xcon's own code.
 - **The sample trees for wl.works**: `docs/fixtures/reports/`, written by `tools/sample_reports.py`
@@ -48,7 +52,8 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
 - **wl.works**: W1 to W6 accepted (`docs/pending-wl-works-amendments.md`). To tell it with the merge:
   the schema names and the manifest's field are `wl-xgameover/…` and `wl_xgameover`; a count is an
   integer in `numbers.json` and in an expectation's `value` and `n`; `session_stats` is version 3,
-  with `fluid_other_ml`; the manifest has `side`, and `history`'s `series` table `partial`.
+  with `fluid_other_ml`; a metric's unit is read from `numbers.json`, not from `blocks.json`, since a
+  file may decide it, and one named in `session_only` is never drawn across sessions; the manifest has `side`, and `history`'s `series` table `partial`.
 - **wl-xtasks**: X1 and X2 (`docs/pending-wl-xtasks-amendments.md`). Its pop-out declaration's
   comments still say that the rig ignores a break on a catch trial.
 - Every deferred finding is a line in `docs/backlog.md`.

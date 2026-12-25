@@ -40,6 +40,14 @@
       "title": "Schema",
       "type": "string"
     },
+    "session_only": {
+      "description": "The metrics that mean something within this session alone: never drawn, averaged or compared with another session's, nor held to a bound.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Session Only",
+      "type": "array"
+    },
     "settings": {
       "additionalProperties": true,
       "title": "Settings",

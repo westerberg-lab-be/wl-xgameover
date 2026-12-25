@@ -71,7 +71,7 @@ from pydantic import BaseModel, ValidationError
 from wl_xgameover import __version__, blocks
 from wl_xgameover.blocks import Block, Figure, Skip, result_problems
 from wl_xgameover.declaration import Declaration, DeclarationError, declaration_path, load
-from wl_xgameover.expectations import evaluate
+from wl_xgameover.expectations import SESSION_ONLY_NOTE, evaluate
 from wl_xgameover.flags import flag, watched
 from wl_xgameover.library import library_keys
 from wl_xgameover.past import Past, ThisSession, read_past as _read_past
@@ -212,7 +212,8 @@ def run_block(block: type[Block], task: TaskSlice, settings: Mapping, past: Past
     try:
         numbers = BlockNumbers(block=block.name, block_version=block.version, settings=written,
                                metrics=dict(result.metrics),
-                               units={key: metric.unit for key, metric in block.metrics.items()},
+                               units={key: metric.unit for key, metric in block.metrics.items()} | dict(result.units),
+                               session_only=sorted(result.session_only),
                                tables={name: table.rows() for name, table in result.tables.items()},
                                notes=list(result.notes))
         dump(numbers)  # what cannot be written as strict JSON fails here, isolated, not in the writer
@@ -267,8 +268,13 @@ def _compare(declaration: Declaration, registry: Mapping[str, type[Block]], numb
     flags, notes, compared = [], [], {}
     for metric, settings in watch:
         block, _, name = metric.partition(".")
-        value = numbers[block].metrics.get(name) if block in numbers else None
-        history = past.values(metric, registry[block].version, identity.session_datetime)
+        given = numbers.get(block)
+        value = None if given is None else given.metrics.get(name)
+        if given is not None and name in given.session_only:
+            notes.append(f"{metric}: {SESSION_ONLY_NOTE.format(unit=given.units[name])}")
+            continue
+        history = past.values(metric, registry[block].version, identity.session_datetime,
+                              unit=None if given is None else given.units.get(name))
         result = flag(metric, value, history, settings)
         if isinstance(result, str):
             notes.append(f"{metric}: {result}")

@@ -20,10 +20,8 @@ caller names wl-xsavefile's; `nwb_datetime` reads a file's date alone. What the 
 - **A text column's `''` is a missing value**, and a setting's is read from its JSON text.
 - **The events are the stream's plain codes**: a row whose code introduces a payload (an `Escape`:
   a trial's number, a block's, a run's) is no event of a task, as in `read_rig_session`.
-- **The pupil is OpenIris's `PupilWidth`, in camera pixels**, or wl-xeyes' `pupil_mm`: an
-  engineering default, since no document says which of OpenIris's two sizes is the pupil's. It is
-  the column wl-xsavefile itself matches to the tracker's analog pupil (`timebase/analog_copy.py`).
-  A width of 0 is no pupil found (`eye/ohdpi.py`), so it is read as missing.
+- **The pupil is wl-xeyes' `pupil_mm`, or the longer axis in each row of the older tracker's files**,
+  in camera pixels, relative and unchecked (`PUPIL_AXES`); an axis missing or 0 is no pupil.
 
 **`read_rig_session` reads a wl-xcon session folder through wl-xsavefile's own DB-free readers**,
 for tests and sample reports: `events.rigruns.read_rig_runs`, `events.rigtrials.read_rig_trials`
@@ -96,8 +94,16 @@ VALIDITY_COLUMNS = ("start_s", "stop_s", "label")
 #: The file's names for the view's, where they differ.
 _FILE_NAMES = {"start_s": "start_time", "stop_s": "stop_time", "time_s": "session_time", "timed_by": "time_source",
                "name": "setting"}
-#: Each pupil column this package reads, by the series' columns: its name, and the unit as reported.
-PUPIL_COLUMNS = {"PupilWidth": "pixels (OpenIris's PupilWidth)", "pupil_mm": "mm"}
+#: The pupil of the lab's own tracker's files: one column, in mm.
+PUPIL_MM = "pupil_mm"
+#: The pupil of the older tracker's files (OpenIris's): the two axes, in camera pixels, of the
+#: ellipse fitted to it (wl-xsavefile's answer of 2026-12-25; its layout's description will say so at
+#: its next change). **The longer of the two in each row is read**, never a fixed one: the measure
+#: `pupil_mm` is, since an eye turned away shortens the other axis alone. **It is relative and
+#: unchecked**: in the one real recording there is, the two axes are too unequal for either to be a
+#: believable size. So it is compared within its session only (`EyeView.pupil_relative`).
+PUPIL_AXES = ("PupilWidth", "PupilHeight")
+PIXELS = "pixels, relative and unchecked"
 
 
 class ReadRefused(RuntimeError):
@@ -267,18 +273,19 @@ def _nwb_conditions(held) -> dict[str, dict[str, object]]:
 
 
 def _nwb_pupil(path: Path, held) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], str]:
-    """Each eye's pupil, one number a sample, and its unit ("" with no series)."""
+    """Each eye's pupil, one number a sample, and its unit ("" with no series). A sample with an axis
+    missing or not above 0 has no pupil."""
     pupil, unit = {}, ""
     for eye in ("left", "right"):
         info = held.series.get(f"pupil_{eye}")
         if info is None:
             continue
-        column = next(name for name in PUPIL_COLUMNS if name in info.columns)
+        columns, unit = ((PUPIL_MM,), "mm") if PUPIL_MM in info.columns else (PUPIL_AXES, PIXELS)
         series = _refusing("read_series", path, info.name)
         values = np.asarray(series.values, dtype=np.float64).reshape(len(series.times), -1)
-        values = values[:, series.columns.index(column)]
-        pupil[eye] = (np.asarray(series.times, dtype=np.float64), np.where(values > 0, values, np.nan))
-        unit = PUPIL_COLUMNS[column]
+        axes = values[:, [series.columns.index(name) for name in columns]]
+        pupil[eye] = (np.asarray(series.times, dtype=np.float64),
+                      np.where((axes > 0).all(axis=1), axes.max(axis=1), np.nan))
     return pupil, unit
 
 
@@ -288,7 +295,7 @@ def _nwb_eye(path: Path, held) -> EyeView | None:
         return None
     pupil, unit = _nwb_pupil(path, held)
     return EyeView(detections={key: _named(table, DETECTION_COLUMNS) for key, table in held.detections.items()},
-                   pupil=pupil, pupil_unit=unit,
+                   pupil=pupil, pupil_unit=unit, pupil_relative=unit == PIXELS,
                    validity={eye: _named(table, VALIDITY_COLUMNS) for eye, table in held.validity.items()})
 
 

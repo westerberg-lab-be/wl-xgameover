@@ -100,36 +100,42 @@ def test_every_frozen_file_reads_as_its_own_reader_says(frozen, layout, case):
         assert (values[np.isfinite(values)] > 0).all() and np.isfinite(values).any()
 
 
-def test_the_pupil_is_one_named_column_in_its_unit(frozen):
-    """OpenIris's `PupilWidth` as the file has it, 0 (none found) as missing; wl-xeyes' `pupil_mm`."""
+def test_the_pupil_is_the_lab_trackers_mm_or_the_longer_axis_in_pixels(frozen):
     reader = preproc._reader("nwb.read")
-    for layout, case, column, unit in ((1, "eye", "PupilWidth", "pixels (OpenIris's PupilWidth)"),
-                                       (4, "xeyes-relabelled", "pupil_mm", "mm")):
+    for layout, case, columns, unit in ((1, "eye", ["PupilWidth", "PupilHeight"], "pixels, relative and unchecked"),
+                                        (4, "xeyes-relabelled", ["pupil_mm"], "mm")):
         path = _file(frozen, layout, case)
         view = preproc.open_nwb(path)
-        assert view.eye.pupil_unit == unit
+        assert (view.eye.pupil_unit, view.eye.pupil_relative) == (unit, unit != "mm")
         for eye in ("left", "right"):
             series = reader.read_series(path, f"pupil_{eye}")
-            own = np.asarray(series.values, dtype=float).reshape(len(series.times), -1)[:, series.columns.index(column)]
+            rows = np.asarray(series.values, dtype=float).reshape(len(series.times), -1).tolist()
+            own = [[row[series.columns.index(name)] for name in columns] for row in rows]
             times, values = view.eye.pupil[eye]
             assert (times == series.times).all()
-            np.testing.assert_array_equal(values, np.where(own > 0, own, np.nan))
+            np.testing.assert_array_equal(values, [max(axes) if min(axes) > 0 else math.nan for axes in own])
 
 
-def test_a_width_of_zero_is_no_pupil_found(frozen, monkeypatch):
-    path = _file(frozen, 1, "eye")
+def _with_axes(monkeypatch, width, height):
+    """The reader, giving every pupil series these two axes, a value a sample, over its first samples."""
     reader = preproc._reader("nwb.read")
     real = reader.read_series
 
-    def closed(path, name):
+    def given(path, name):
         series = real(path, name)
         values = np.array(series.values)
-        values[10:20, series.columns.index("PupilWidth")] = 0.0
+        for column, axis in (("PupilWidth", width), ("PupilHeight", height)):
+            values[:len(axis), series.columns.index(column)] = axis
         return dataclasses.replace(series, values=values)
 
-    monkeypatch.setattr(reader, "read_series", closed)
-    _, values = preproc.open_nwb(path).eye.pupil["left"]
-    assert np.isnan(values[10:20]).all() and values[20:30].min() > 0
+    monkeypatch.setattr(reader, "read_series", given)
+
+
+def test_the_longer_axis_is_chosen_in_each_row_and_a_row_missing_either_is_missing(frozen, monkeypatch):
+    nan = math.nan
+    _with_axes(monkeypatch, [30.0, 20.0, 0.0, 30.0, nan, 30.0, -1.0], [20.0, 31.0, 30.0, 0.0, 30.0, nan, 30.0])
+    for _, values in preproc.open_nwb(_file(frozen, 1, "eye")).eye.pupil.values():
+        np.testing.assert_array_equal(values[:7], [30.0, 31.0, nan, nan, nan, nan, nan])
 
 
 def _close(own: list, other: list, name: str) -> None:
@@ -268,6 +274,51 @@ def test_a_condition_s_settings_are_not_read_from_a_trial_ended_by_another_anima
     view = _read_as(monkeypatch, path, trials=trials)
     assert view.trials["outcome"].tolist()[1] == "animal_changed"
     assert view.conditions[first]["ring"] == 8.0
+
+
+def test_a_pupil_in_pixels_is_labeled_and_compared_with_nothing(frozen, tmp_path):
+    """Through a whole run: watched, held to a bound and drawn in the history, with nothing made of it."""
+    path = _file(frozen, 1, "eye")
+    (name,) = preproc.open_nwb(path).tasks()
+    code = int(preproc.open_nwb(path).for_task(name).events["code"][0])
+    watched = "eye_dynamics.pupil_baseline"
+    declare(tmp_path / "xtasks", name, extra=f"""
+[[blocks]]
+name = "eye_dynamics"
+[blocks.settings]
+epochs = {{ early = {{ align_code = {code}, start_s = 0.0, stop_s = 0.1 }}, late = {{ align_code = {code}, start_s = 0.1, stop_s = 0.2 }} }}
+pupil_baseline = "early"
+
+[[blocks]]
+name = "history"
+[blocks.settings]
+series = ["{watched}"]
+
+[[expectations]]
+id = "a_size"
+metric = "{watched}"
+at_least = 1.0
+basis = "engineering: a test"
+""")
+    declaration = tmp_path / "xtasks" / "tasks" / name / "analysis.toml"
+    declaration.write_text(declaration.read_text().replace("blocks = []\n", f"[flags]\nwatch = ['{watched}']\n"))
+    folder = _analyze(path, tmp_path) / name
+    report = json.loads((folder / "report.json").read_text())
+    numbers = json.loads((folder / "eye_dynamics" / "numbers.json").read_text())
+    pixels = "pixels, relative and unchecked"
+    assert numbers["metrics"]["pupil_baseline"] > 0
+    assert {numbers["units"][key] for key in ("pupil_baseline", "pupil_change")} == {pixels}
+    assert numbers["session_only"] == ["pupil_baseline", "pupil_change"]
+    assert {row["unit"] for row in numbers["tables"]["pupil_by_group"]} == {pixels}
+    (course,) = [figure for block in report["blocks"] for figure in block["figures"]
+                 if figure["name"] == "pupil_time_course"]
+    assert pixels in course["alt"]
+    nothing = f"its unit here is {pixels}, so it means something within this session alone and is compared with nothing"
+    assert (report["flags"], report["flag_notes"]) == ([], [f"{watched}: {nothing}"])
+    (held,) = report["expectations"]
+    assert (held["result"], held["reason"], held["value"]) == ("not_evaluable", nothing, None)
+    history = json.loads((folder / "history" / "numbers.json").read_text())
+    assert [row[watched] for row in history["tables"]["series"]] == [None]
 
 
 def _analyze(path: Path, tmp_path: Path) -> Path:

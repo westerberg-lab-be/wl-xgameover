@@ -266,6 +266,11 @@ class BlockNumbers(_Model):
     #: comes first so pydantic keeps an int an int.
     metrics: dict[str, int | float | None]
     units: dict[str, str]
+    #: The metrics that mean something within this session alone (a pupil in uncalibrated pixels):
+    #: never to be drawn, averaged or compared with another session's, nor held to a bound.
+    session_only: list[str] = Field(default_factory=list, description=(
+        "The metrics that mean something within this session alone: never drawn, averaged or compared with another "
+        "session's, nor held to a bound."))
     tables: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
 
@@ -279,6 +284,8 @@ class BlockNumbers(_Model):
         if set(self.units) != set(self.metrics):
             raise ValueError(f"units name {sorted(self.units)}, metrics {sorted(self.metrics)}; each metric has one "
                              "unit")
+        if unknown := sorted(set(self.session_only) - set(self.metrics)):
+            raise ValueError(f"session_only names {unknown}, which are no metrics here")
         return self
 
 

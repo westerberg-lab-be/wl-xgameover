@@ -16,6 +16,11 @@ is raised when a metric's meaning changes, so the two do not share an axis. `wlx
 those sessions under the current code. The version shown is this session's block's, else the
 latest among the earlier sessions.
 
+**A value that means something within its own session alone** (`BlockNumbers.session_only`, a pupil in
+uncalibrated pixels) **is left out too**, this session's or an earlier one's, and so is a value in
+another unit than the series': pixels are never drawn beside millimeters, nor one session's pixels
+beside another's. A note counts them.
+
 **A marker is a training step: wherever consecutive sessions differ** in one of `KINDS`:
 - `stage`: the furthest stage reached, by its name (the `staircase` block's `stage_reached` in
   its own `stages`; a stage is a block type, wl-xcon's TSK-72);
@@ -212,12 +217,17 @@ class History:
                          "a history is as of its session")
 
         versions = _versions(settings.series, this.numbers, earlier)
+        units = _units(settings.series, this.numbers, earlier)
         rows, unknown_config = [], 0
         other_version = dict.fromkeys(settings.series, 0)
+        apart = {key: sum(_apart(numbers, key, units.get(key)) for numbers in
+                          [this.numbers.get(key.partition(".")[0]),
+                           *(session.numbers.get(key.partition(".")[0]) for session in earlier)])
+                 for key in settings.series}
         for session in earlier:
             values = {}
             for key in settings.series:
-                values[key], other = _past_value(session, key, versions)
+                values[key], other = _past_value(session, key, versions, units.get(key))
                 other_version[key] += other
             state = _past_state(session)
             unknown_config += state["config"] is None
@@ -226,7 +236,7 @@ class History:
                              values, state))
         rows.append(_Row(identity.identifier, identity.session_datetime,
                          _place(identity.session_id, identity.session_datetime), identity.demo,
-                         {key: _value(this.numbers.get(key.partition(".")[0]), key.partition(".")[2])
+                         {key: _value(this.numbers.get(key.partition(".")[0]), key, units.get(key))
                           for key in settings.series},
                          _this_state(task, this.numbers, this.declaration_version), partial=this.side))
 
@@ -236,6 +246,8 @@ class History:
                 notes.append(f"{key}: {_plural(count, 'earlier session')} gave it at another version of {block}, so "
                              f"{'it shows' if count == 1 else 'they show'} no value there (wlxgo rerun re-runs "
                              f"{'it' if count == 1 else 'them'})")
+        notes += [f"{key}: {_plural(count, 'session')} gave it in a unit that means something within one session alone, or "
+                  "in another unit than the rest, so no value is shown there" for key, count in apart.items() if count]
         notes += [f"{key}: this session's {key.partition('.')[0]} gave no numbers" for key in settings.series
                   if key.partition(".")[0] not in this.numbers]
         if unknown_config:
@@ -268,7 +280,6 @@ class History:
                              else (identity.session_datetime - first).total_seconds() / 86400.0),
             "first_session": None if first is None else first.timestamp(),
         }
-        units = _units(settings.series, this.numbers, earlier)
         shown = _shown(settings.series, this.numbers, earlier)
         return BlockResult(metrics=metrics,
                            tables={"series": _series_table(rows, settings.series),
@@ -309,10 +320,18 @@ def _place(session_id: str | None, when: dt.datetime | None) -> float | None:
     return float(mdates.date2num(dt.datetime(day.year, day.month, day.day))) + _SAME_DAY * min(max(number - 1, 0), 4)
 
 
-def _value(numbers: BlockNumbers | None, metric: str) -> float | None:
-    if numbers is None:
+def _apart(numbers: BlockNumbers | None, key: str, unit: str | None) -> bool:
+    """Whether `numbers` gave a value of `key` that no other session's may be drawn with."""
+    metric = key.partition(".")[2]
+    if numbers is None or numbers.metrics.get(metric) is None:
+        return False
+    return metric in numbers.session_only or numbers.units.get(metric) != unit
+
+
+def _value(numbers: BlockNumbers | None, key: str, unit: str | None) -> float | None:
+    if numbers is None or _apart(numbers, key, unit):
         return None
-    value = numbers.metrics.get(metric)
+    value = numbers.metrics.get(key.partition(".")[2])
     return None if value is None else float(value)
 
 
@@ -330,7 +349,8 @@ def _versions(series: Sequence[str], present: Mapping[str, BlockNumbers], earlie
     return out
 
 
-def _past_value(session: PastSession, key: str, versions: Mapping[str, int | None]) -> tuple[float | None, int]:
+def _past_value(session: PastSession, key: str, versions: Mapping[str, int | None], unit: str | None
+                ) -> tuple[float | None, int]:
     """An earlier session's value of `key`, and 1 when it gave one at another version (left out)."""
     block, _, metric = key.partition(".")
     numbers = session.numbers.get(block)
@@ -338,7 +358,7 @@ def _past_value(session: PastSession, key: str, versions: Mapping[str, int | Non
         return None, 0
     if numbers.block_version != versions[block]:
         return None, int(numbers.metrics.get(metric) is not None)
-    return _value(numbers, metric), 0
+    return _value(numbers, key, unit), 0
 
 
 def _stage(numbers: BlockNumbers | None) -> str | None:
@@ -437,14 +457,18 @@ def _series_table(rows: Sequence[_Row], series: Sequence[str]) -> Table:
 
 def _units(series: Sequence[str], present: Mapping[str, BlockNumbers], earlier: Sequence[PastSession]
            ) -> dict[str, str]:
-    """Each series' unit as its numbers state it, this session's first."""
+    """Each series' unit as its numbers state it, this session's first, of those that gave a value;
+    one that means something within its session alone only when no session gives another."""
     out = {}
     for key in series:
         block, _, metric = key.partition(".")
-        for numbers in [present.get(block), *(session.numbers.get(block) for session in reversed(earlier))]:
-            if numbers is not None and metric in numbers.units:
-                out[key] = numbers.units[metric]
-                break
+        said = [numbers for numbers in [present.get(block), *(session.numbers.get(block)
+                                                              for session in reversed(earlier))]
+                if numbers is not None and metric in numbers.units]
+        if said:
+            # `min` keeps the first of equals: this session's, then the latest.
+            out[key] = min(said, key=lambda numbers: (metric in numbers.session_only,
+                                                      numbers.metrics.get(metric) is None)).units[metric]
     return out
 
 

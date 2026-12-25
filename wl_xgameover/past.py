@@ -116,19 +116,24 @@ class Past:
                  and (include_demo or not session.manifest.demo)]
         return sorted(dated, key=lambda session: session.session_datetime)
 
-    def values(self, metric: str, block_version: int, before: dt.datetime | None) -> list[tuple[str, float]]:
+    def values(self, metric: str, block_version: int, before: dt.datetime | None, *, unit: str | None = None
+               ) -> list[tuple[str, float]]:
         """`metric` (`<block>.<metric>`) in each session before `before` whose block gave it at
         `block_version`, as `(identifier, value)`, oldest first. A session without a value is
         left out, and so is a demo. **An undated session (`before` None) has no earlier session**:
         it is before nothing and after nothing, as the runner's flags hold it (`UNDATED_NOTE`),
-        so none is returned, never every dated one (the final review's Minor 3)."""
+        so none is returned, never every dated one (the final review's Minor 3). **Nor is a value that
+        means something within its own session alone** (`BlockNumbers.session_only`), nor, given a
+        `unit`, one in any other."""
         if before is None:
             return []
         block, _, name = metric.partition(".")
         history = []
         for session in self.sessions(before):
             numbers = session.numbers.get(block)
-            if numbers is None or numbers.block_version != block_version:
+            if numbers is None or numbers.block_version != block_version or name in numbers.session_only:
+                continue
+            if unit is not None and numbers.units.get(name, unit) != unit:
                 continue
             value = numbers.metrics.get(name)
             if value is not None:  # `BlockNumbers` holds no NaN or infinity: it writes them null

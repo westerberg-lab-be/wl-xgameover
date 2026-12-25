@@ -9,7 +9,9 @@ verdict nobody can see the basis of"). An expectation is `not_evaluable`, with t
   task's blocks, or ran with its numbers not kept;
 - it sets `min_n` and its metric's count (the block's `Metric.count`) is below it ("49 trials,
   needs 50"), has no value, or the metric names no count;
-- its metric has no value this session.
+- its metric has no value this session;
+- its metric means something within this session alone (`BlockNumbers.session_only`, a pupil in
+  uncalibrated pixels), so no bound set for every session applies; its value is then left out.
 
 Otherwise it is `met` when the value is at least `at_least` and at most `at_most`, both inclusive,
 and `not_met` naming the bound it broke. The count is checked before the value: a session of 0
@@ -25,7 +27,11 @@ from wl_xgameover.blocks import Metric
 from wl_xgameover.declaration import Expectation, parse_basis
 from wl_xgameover.report import BasisModel, BlockEntry, BlockNumbers, ExpectationResult
 
-__all__ = ["evaluate", "shown"]
+__all__ = ["SESSION_ONLY_NOTE", "evaluate", "shown"]
+
+#: Why a metric that means something within its session alone (`BlockNumbers.session_only`) is
+#: neither held to a bound nor compared with the past.
+SESSION_ONLY_NOTE = "its unit here is {unit}, so it means something within this session alone and is compared with nothing"
 
 
 def shown(value: float) -> str:
@@ -45,6 +51,8 @@ def _judge(expectation: Expectation, numbers: Mapping[str, BlockNumbers], entrie
         return "not_evaluable", f"{block} {entry.status}" + (f": {entry.reason}" if entry.reason else ""), None, None
     if block not in numbers:
         return "not_evaluable", f"{block} ran, but its numbers were not kept", None, None
+    if name in numbers[block].session_only:
+        return "not_evaluable", SESSION_ONLY_NOTE.format(unit=numbers[block].units[name]), None, None
     kept = numbers[block].metrics  # `BlockNumbers` holds no NaN or infinity: it writes them null
     value = kept.get(name)
     metric = catalogue.get(expectation.metric)

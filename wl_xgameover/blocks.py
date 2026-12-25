@@ -80,12 +80,17 @@ class Figure:
 
 @dataclasses.dataclass(frozen=True)
 class BlockResult:
-    """What a block's `run` returns: exactly its declared metrics, and any tables, figures and notes."""
+    """What a block's `run` returns: exactly its declared metrics, and any tables, figures and notes.
+    `units` gives a metric's unit on this file where the file decides it (else the declared one), and
+    `session_only` names the metrics that mean something within this session alone: no flag, history
+    or expectation compares one with another session's or with a bound."""
 
     metrics: Mapping[str, float | None]
     tables: Mapping[str, Table] = dataclasses.field(default_factory=dict)
     figures: tuple[Figure, ...] = ()
     notes: tuple[str, ...] = ()
+    units: Mapping[str, str] = dataclasses.field(default_factory=dict)
+    session_only: tuple[str, ...] = ()
 
 
 class Skip(Exception):
@@ -164,6 +169,9 @@ def result_problems(block: type[Block], result: object) -> list[str]:
     lines += [f"did not return its metric {key!r}" for key in block.metrics if key not in result.metrics]
     lines += [f"metric {key!r} is {value!r}, not a number or None" for key, value in result.metrics.items()
               if not _number(value)]
+    lines += [f"{said} names {key!r}, a metric it does not declare"
+              for said, keys in (("units", result.units), ("session_only", result.session_only))
+              for key in keys if key not in block.metrics]
     for name, table in result.tables.items():
         if not is_name(name):
             lines.append(f"table {name!r}: its name breaks the name rule")

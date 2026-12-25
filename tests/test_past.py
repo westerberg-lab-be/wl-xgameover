@@ -354,3 +354,18 @@ def test_a_side_report_is_never_read_as_past(tmp_path):
     later = _write(tmp_path, _view(5, 4))
     compared = {item.path.split("/")[1] for item in _manifest(later).inputs if item.role == "past_report"}
     assert compared == {live.identity.identifier}
+
+
+def test_a_value_of_its_session_alone_or_in_another_unit_is_no_past_value():
+    """A pupil in uncalibrated pixels is compared with nothing, millimeters included."""
+    def numbers(value, unit, **more):
+        return {"test_summary": BlockNumbers(block="test_summary", block_version=2, metrics={"percent_correct": value},
+                                             units={"percent_correct": unit}, **more)}
+
+    past = Past((_session("mm", DAY, numbers(4.0, "mm")),
+                 _session("pixels", DAY + dt.timedelta(days=1), numbers(40.0, "px", session_only=["percent_correct"])),
+                 _session("cm", DAY + dt.timedelta(days=2), numbers(0.4, "cm"))))
+    end = DAY + dt.timedelta(days=9)
+    assert past.values(METRIC, 2, end, unit="mm") == [("mm", 4.0)]
+    assert past.values(METRIC, 2, end) == [("mm", 4.0), ("cm", 0.4)]
+    assert past.values(METRIC, 2, end, unit="px") == []

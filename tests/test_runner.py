@@ -425,7 +425,7 @@ def test_an_expectation_on_a_block_whose_files_failed_is_not_evaluable(tmp_path,
 WATCHED = '\n[flags]\nmin_sessions = 2\nwatch = ["test_summary.percent_correct"]\n'
 
 
-def _past_of(*values):
+def _past_of(*values, unit="fraction"):
     """A past of earlier sessions holding `values` of `test_summary.percent_correct`, version 2."""
     sessions = []
     for day, value in enumerate(values):
@@ -433,7 +433,7 @@ def _past_of(*values):
         manifest = ReportManifest(identifier=f"past{day}", subject="sim", session_id="s", session_datetime=when,
                                   demo=False, source="sim", wl_xgameover=report.WlXgameover(version="0.0.1"), created_at=when)
         numbers = BlockNumbers(block="test_summary", block_version=2, metrics={"percent_correct": value},
-                               units={"percent_correct": "fraction"})
+                               units={"percent_correct": unit})
         task_report = TaskReport(task="sim_task", task_hashes=[], runs=[1], blocks=[],
                                  declaration=report.DeclarationRef(path="tasks/sim_task/analysis.toml", version="v"))
         sessions.append(PastSession(f"past{day}", when, manifest, task_report, {"test_summary": numbers}))
@@ -457,6 +457,10 @@ def test_watched_metrics_are_flagged_against_the_past_handed_to_the_blocks(tmp_p
     past.past = _past_of(0.1)
     assert _report(_run(_view(), tmp_path, read_past=past)).flag_notes == [
         "test_summary.percent_correct: 1 past session, needs 2"]
+    # Values in another unit are no past of this one's.
+    past.past = _past_of(0.1, 0.12, 0.08, 0.1, unit="percent")
+    assert _report(_run(_view(), tmp_path, read_past=past)).flag_notes == [
+        "test_summary.percent_correct: 0 past sessions, needs 2"]
 
 
 def test_a_watched_metric_of_a_block_that_did_not_run_is_a_note(tmp_path, monkeypatch):

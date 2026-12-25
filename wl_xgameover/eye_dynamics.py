@@ -19,7 +19,10 @@ and counted, by why (`no_code`, `eye_lost`), never dropped silently (the plan's 
 its measured trials' time (each trial the epoch's length), and `microsaccade_amplitude_deg` the
 median size of those microsaccades. `rates_by_group` gives every epoch for every group.
 
-**The pupil** is the file's series, in its unit, which this block does not convert. A trial's
+**The pupil** is the file's series, in its unit, which this block does not convert and writes as the
+unit of its pupil metrics. **A pupil in the older tracker's pixels is relative and unchecked**
+(`EyeView.pupil_relative`; `preproc.PUPIL_AXES` says why): its metrics are `session_only`, so no
+flag, history or expectation compares them with another session's or with a bound. A trial's
 pupil in an epoch is, for each eye `pupil_eye` reads, the mean of its samples inside the epoch
 that are finite and inside no stretch the validity mask marked; with both eyes read, the eyes'
 means are averaged. `pupil_baseline` names the epoch a trial's baseline is; the change is in the
@@ -69,6 +72,8 @@ __all__ = ["EyeDynamics", "Epoch", "EYES", "COURSE_BIN_S", "CI_Z", "BAND_OPACITY
 
 #: The eyes a pupil series and a validity mask may be of.
 EYES = ("left", "right")
+#: The metrics in the pupil's unit.
+PUPIL_METRICS = ("pupil_baseline", "pupil_change")
 #: The pupil time course's bin, in seconds: an engineering default, not the tracker's rate.
 COURSE_BIN_S = 0.02
 #: The figures' 95% interval (the rate's, and the pupil time course's band): the mean plus and minus
@@ -248,20 +253,22 @@ class EyeDynamics:
                     values = values[np.isfinite(values)]
                     change = pupil["change"][members] if name == pupil["change_epoch"] else np.zeros(0)
                     change = change[np.isfinite(change)]
-                    pupil_rows.append({**named, "epoch": name, "n": int(values.size),
+                    pupil_rows.append({**named, "epoch": name, "unit": eye.pupil_unit, "n": int(values.size),
                                        "median_pupil": float(np.median(values)) if values.size else None,
                                        "n_change": int(change.size),
                                        "median_change": float(np.median(change)) if change.size else None})
         rate_columns = (*kept, "group_label", "epoch", "n_trials", "n_epoch_trials", "no_code", "eye_lost",
                         "n_microsaccades", "rate_hz", "amplitude_median_deg")
-        pupil_columns = (*kept, "group_label", "epoch", "n", "median_pupil", "n_change", "median_change")
+        pupil_columns = (*kept, "group_label", "epoch", "unit", "n", "median_pupil", "n_change", "median_change")
         tables = {"rates_by_group": _table(rate_rows, rate_columns, (*kept, "epoch")),
-                  "pupil_by_group": _table(pupil_rows, pupil_columns, (*kept, "epoch"))}
+                  "pupil_by_group": _table(pupil_rows, pupil_columns, (*kept, "epoch", "unit"))}
 
         figures = (_rate_figure(groups, labels, kept, epochs),
                    _main_sequence(task, settings),
                    _course_figure(task, settings, groups, labels, kept, epochs, pupil))
-        return BlockResult(metrics=metrics, tables=tables, figures=figures, notes=tuple(notes))
+        units = dict.fromkeys(PUPIL_METRICS, eye.pupil_unit) if pupil["values"] is not None else {}
+        return BlockResult(metrics=metrics, tables=tables, figures=figures, notes=tuple(notes), units=units,
+                           session_only=PUPIL_METRICS if units and eye.pupil_relative else ())
 
 
 def _table(rows: list[dict], columns: Sequence[str], keys: Sequence[str]) -> Table:
@@ -403,6 +410,9 @@ def _pupil(task: TaskSlice, settings: BaseModel, epochs: Mapping[str, Mapping]) 
                       for epoch, held in epochs.items()} for name in read}
     values = {epoch: _mean_of_eyes([per_eye[name][epoch] for name in read], n_trials) for epoch in epochs}
     notes = [f"the pupil is in {eye.pupil_unit}, the file's unit"]
+    if eye.pupil_relative:
+        notes.append("the pupil here is no size: it means something within this session alone, so it is compared with "
+                     "no other session's and with no bound")
     baseline_name = settings.pupil_baseline
     change_name = next((name for name in epochs if name != baseline_name), None)
     metrics = dict(nothing)
@@ -658,7 +668,7 @@ def _course_figure(task: TaskSlice, settings: BaseModel, groups: list[tuple[tupl
     else:
         ax.set_ylabel(f"Pupil ({pupil['unit']})")
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), handlelength=1.5, borderaxespad=0.0)
-    alt = (f"The pupil from {low * _MS:g} to {high * _MS:g} ms around code {code}, in {COURSE_BIN_S * _MS:g} ms "
+    alt = (f"The pupil ({pupil['unit']}) from {low * _MS:g} to {high * _MS:g} ms around code {code}, in {COURSE_BIN_S * _MS:g} ms "
            f"bins, one line a group of the trials ({_by_title(kept)}) at its mean"
            f"{', each trial less its own baseline' if pupil['baseline'] is not None else ''}; band: the mean's "
            f"95% interval ({CI_Z:g} standard errors); a dashed line at the code.")

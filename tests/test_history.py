@@ -819,3 +819,31 @@ def test_a_side_runs_history_reads_the_live_tree_and_no_later_history_shows_it(t
     later = _run(root, _session(4))
     assert [row["identifier"] for row in _numbers(later).tables["series"]] == [
         *(view.identity.identifier for view in live), _session(4).identity.identifier]
+
+
+def test_pixels_are_never_drawn_beside_millimeters_or_another_sessions_pixels():
+    key = "behavior_summary.percent_correct"
+
+    def numbers(value, unit):
+        held = _numbers_of("behavior_summary", units={"percent_correct": unit}, percent_correct=value)
+        return held.model_copy(update={"session_only": ["percent_correct"] if unit == "pixels" else []})
+
+    def shown(*values, this):
+        sessions = [_past_session(name, START + dt.timedelta(days=n), numbers=[numbers(*value)])
+                    for n, (name, value) in enumerate(zip("abc", values))]
+        result = _history(sessions, this=[numbers(*this)])
+        note = [text for text in result.notes if "means something within one session alone" in text]
+        return [row[key] for row in result.tables["series"].rows()], _titles(result), note
+
+    values, titles, (note,) = shown((40.0, "pixels"), (4.0, "mm"), this=(5.0, "mm"))
+    assert values == [None, 4.0, 5.0] and titles == ["Fraction correct (mm)"]
+    assert note.startswith(f"{key}: 1 session gave it")
+    values, titles, (note,) = shown((4.0, "mm"), (40.0, "pixels"), this=(50.0, "pixels"))
+    assert values == [4.0, None, None] and titles == ["Fraction correct (mm)"] and ": 2 sessions gave it" in note
+    assert shown((40.0, "pixels"), this=(50.0, "pixels"))[0] == [None, None]
+    # Another unit alone, neither its session's only, is left out too.
+    values, titles, (note,) = shown((0.4, "cm"), this=(5.0, "mm"))
+    assert (values, titles) == ([None, 5.0], ["Fraction correct (mm)"]) and ": 1 session gave it" in note
+    # A session with no value, whose unit is the catalogue's, hides no other's.
+    values, titles, note = shown((4.0, "mm"), this=(None, "the file's pupil unit"))
+    assert (values, titles, note) == ([4.0, None], ["Fraction correct (mm)"], [])

@@ -149,12 +149,14 @@ class EyeView:
     """The file's eye data. `detections[(detector, trace)]` is a detector's events on one trace
     (`start_s, stop_s, label, amplitude_deg, peak_velocity_deg_s, direction_deg, end_x_deg,
     end_y_deg, end_eccentricity_deg, end_polar_deg, flagged`); `pupil[eye]` is `(times_s, values)`
-    in `pupil_unit`; `validity[eye]` is `(start_s, stop_s, label)`."""
+    in `pupil_unit`; `validity[eye]` is `(start_s, stop_s, label)`. `pupil_relative` says the pupil
+    means something within this session alone: no size, and never compared with another session's."""
 
     detections: Mapping[tuple[str, str], Table]
     pupil: Mapping[str, tuple[np.ndarray, np.ndarray]]
     pupil_unit: str
     validity: Mapping[str, Table]
+    pupil_relative: bool = False
 
 
 def task_name(task: object, task_file: object) -> tuple[str | None, bool]:
