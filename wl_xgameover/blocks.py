@@ -107,7 +107,8 @@ class Block(Protocol):
     Settings: ClassVar[type[BaseModel]]
     metrics: ClassVar[Mapping[str, Metric]]
 
-    def run(self, task: TaskSlice, settings: BaseModel, past: Past) -> BlockResult: ...
+    def run(self, task: TaskSlice, settings: BaseModel, past: Past) -> BlockResult:
+        """The task's numbers, tables and figures, from its trials alone and `past`."""
 
 
 def block_problems(block: type) -> list[str]:
