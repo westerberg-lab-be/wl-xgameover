@@ -273,3 +273,11 @@ def test_a_result_s_units_and_session_only_name_declared_metrics():
                                                             lower_bounds=("z",))) == [
         "units names 'x', a metric it does not declare", "session_only names 'y', a metric it does not declare",
         "lower_bounds names 'z', a metric it does not declare"]
+
+
+def test_a_block_that_inherits_the_interface_without_a_run_fails_loudly():
+    class Unfinished(blocks.Block):
+        pass
+
+    with pytest.raises(NotImplementedError, match="Unfinished has no `run` of its own"):
+        Unfinished().run(None, None, None)

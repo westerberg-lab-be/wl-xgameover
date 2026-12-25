@@ -109,6 +109,7 @@ class Block(Protocol):
 
     def run(self, task: TaskSlice, settings: BaseModel, past: Past) -> BlockResult:
         """The task's numbers, tables and figures, from its trials alone and `past`."""
+        raise NotImplementedError(f"{type(self).__name__} has no `run` of its own")
 
 
 def block_problems(block: type) -> list[str]:
