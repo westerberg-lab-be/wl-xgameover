@@ -15,23 +15,29 @@ Three checks, each on every file:
 - no part of the name of the person this repository's `LICENSE` names as its copyright holder,
   nor the short form of it the records carried, in any case.
 
-**And no computer is named, anywhere this repository publishes, its tests included** (`machines`,
-2026-12-25: a session's folder was once called after the computer that wrote it). The lab's list of
-computers is private, so the names cannot be written here; the check is on what a name looks like: a
-computer's ID (two letters, a hyphen, a word and a number), an account at a host, a name on a
-local or campus network, or a numeric address; and, in a provenance note, a `host:` that is not
-one of `HOSTS`, the words such a note may use.
+**And no computer is named in any file of the repository** (`machines`, 2026-12-25: a session's
+folder was once called after the computer that wrote it). The lab's list of computers is private, so
+the names cannot be written here; the check is on what a name looks like: a computer's ID (two
+letters, then a word and a number, or a word for a kind of computer with or without one:
+`MACHINES`), an account at a host, a name on a local network, or a numeric address; and, in a
+provenance note, a `host:` that is not one of `HOSTS`, the words such a note may use.
 
-The first check also runs over everything else this public repository publishes that is not a
-test (`PUBLISHED`: the docs, the package, the tools and the top-level files), where a plan once
-named a home folder (the final review's Minor 1). Names are not checked there: the lab's
-organization and copyright line carry them by design.
+**What it cannot see**: a computer's code name, or any name that is a plain word; an ID that does not
+start with two letters, or starts with one of `WORDS_OF_TWO`; an ID with no number whose word
+is not one of `KINDS`; a public host's name; and what a picture shows. A pass
+says that no name of these shapes is here, not that no computer is named: a person copying a
+record in still reads it.
+
+The first check also runs over every other file of the repository that is not a test, where a plan
+once named a home folder (the final review's Minor 1). People's names are not checked there: the
+lab's organization and copyright line carry them by design.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -45,9 +51,6 @@ HOME_HEADS = ("/Users/", "/home/")
 #: `/var`), its per-user `/var/folders/`, and a session's scratchpad under `/tmp/claude-`. A plain
 #: `/tmp/` path written as an example (`--root /tmp/dry-run`) names no machine, and passes.
 TEMP_HEADS = ("/private/", "/var/folders/", "/tmp/claude-")
-#: What else the repository publishes, checked for both: every file under these, but the tests.
-PUBLISHED = ("docs", "wl_xgameover", "tools", ".github", "README.md", "CLAUDE.md", "wl.yaml", "pyproject.toml")
-
 #: What an actor may be named: the role the scrub wrote, and the fuzzer's own name.
 ROLES = frozenset({"experimenter", "fuzz"})
 
@@ -57,10 +60,17 @@ SHORT_NAMES = ("jake",)
 
 #: What a provenance note may call the computer a record was written on.
 HOSTS = ("a Mac of the lab", "a Linux workstation of the lab")
-#: What names a computer, by its shape. An ID's number has at most two digits, and its first part is
-#: two letters alone, which no other hyphened word here with a number at its end has.
+#: Two letters that begin an English compound or a name in code ("re-run2", "is_server"), so no ID.
+WORDS_OF_TWO = ("ad", "am", "an", "as", "at", "be", "by", "co", "de", "do", "en", "ex", "go", "he", "if", "in",
+                "is", "it", "me", "my", "no", "of", "on", "or", "re", "so", "to", "un", "up", "us", "vs", "we")
+#: Common words for a kind of computer, which make an ID of two letters and a word without a number.
+KINDS = ("box", "camera", "cluster", "computer", "desktop", "gpu", "host", "kiosk", "laptop", "linux", "mac", "nas",
+         "node", "pc", "rig", "server", "station", "storage", "windows", "workstation")
+_TWO = rf"(?<![^\W_])(?!(?:{'|'.join(WORDS_OF_TWO)})[-_])[a-z]{{2}}"
+#: What names a computer, by its shape. An ID's number has at most two digits.
 MACHINES = {
-    "a computer's ID": re.compile(r"(?<![^\W_])[a-z]{2}-[a-z]{2,12}\d{1,2}(?!\w)", re.IGNORECASE),
+    "a computer's ID": re.compile(rf"{_TWO}[-_](?:[a-z]{{2,12}}\d{{1,2}}|{'|'.join(KINDS)})(?![^\W_])",
+                                  re.IGNORECASE),
     "an account at a host": re.compile(r"\bssh\b[^\n]*?[\w.-]+@[\w.-]+|\b[\w.-]+@[\w-]+:[~/]"),
     "a name on a private network": re.compile(r"\b[\w-]+\.(?:local|lan|internal|ts\.net)\b(?!\()"),
     "a numeric address": re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])"),
@@ -118,13 +128,17 @@ def machines(text: str) -> list[str]:
                     if not said.startswith(HOSTS)]
 
 
+def tree_files() -> list[Path]:
+    """Every file of the repository, as git lists it: those committed and those about to be, and neither
+    what it ignores nor a neighbor's checkout inside this one, as CI makes them."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                            check=True, capture_output=True).stdout.decode("utf-8")
+    return sorted(path for name in listed.split("\0") if name and (path := ROOT / name).is_file())
+
+
 def published_files() -> list[Path]:
-    """Every file of `PUBLISHED`, but caches."""
-    out = []
-    for name in PUBLISHED:
-        path = ROOT / name
-        out += [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
-    return sorted(out)
+    """Every file of the repository that is not a test: the tests write the paths they look for."""
+    return [path for path in tree_files() if ROOT / "tests" not in path.parents]
 
 
 def leaks(path: Path, people: tuple[str, ...]) -> list[str]:
@@ -159,11 +173,12 @@ def test_what_the_repository_publishes_names_no_home_or_temporary_folder():
     assert not found, "\n".join(found)
 
 
-def test_nothing_the_repository_publishes_names_a_computer():
+def test_no_file_of_the_repository_names_a_computer():
     """Its tests and fixtures too, paths as well as text; this file alone holds made-up ones."""
-    paths = [path for path in sorted({*published_files(), *(p for p in (ROOT / "tests").rglob("*") if p.is_file())})
-             if "__pycache__" not in path.parts and path != Path(__file__).resolve()]
+    paths = [path for path in tree_files() if path != Path(__file__).resolve()]
     assert len(paths) > 200
+    assert set(paths) >= {ROOT / name for name in (".github/workflows/ci.yml", ".gitignore", "LICENSE", "wl.yaml",
+                                                   "tests/conftest.py")}
     found = [f"{path.relative_to(ROOT)}: {line}" for path in paths for line in
              machines(str(path.relative_to(ROOT)) + ("" if path.suffix == ".png" else "\n" + path.read_text("utf-8")))]
     assert not found, "\n".join(found)
@@ -173,6 +188,11 @@ def test_nothing_the_repository_publishes_names_a_computer():
     ("tests/fixtures/sessions/reference/zz-box7/x.jsonl", "a computer's ID ('zz-box7')"),
     ("reference-zz-box7/x.jsonl", "a computer's ID ('zz-box7')"),
     ("copied from ZZ-Camera12.", "a computer's ID ('ZZ-Camera12')"),
+    ("zz-box7-front", "a computer's ID ('zz-box7')"),
+    ("session_zz_box7_01", "a computer's ID ('zz_box7')"),
+    ("sessions/zz_thing3/x", "a computer's ID ('zz_thing3')"),
+    ("sessions/zz_rig/x", "a computer's ID ('zz_rig')"),
+    ("written on zz-server.", "a computer's ID ('zz-server')"),
     ("ssh -p 22 someone@somewhere", "an account at a host"),
     ("rsync a someone@somewhere:~/x", "an account at a host"),
     ("at somewhere.local", "a name on a private network ('somewhere.local')"),
@@ -186,7 +206,9 @@ def test_each_way_to_name_a_computer_is_found(text, why):
 
 def test_the_words_for_a_computer_and_what_only_looks_like_one_pass():
     text = "\n".join([*(f"commit f9be72dd, host: {said} (chronyd)" for said in HOSTS),
-                      "luminance_cd_m2 two-montages-m1 fuzz-blfo8er8 build-1 python-313 numpy 2.5.5"])
+                      "luminance_cd_m2 two-montages-m1 fuzz-blfo8er8 build-1 python-313 numpy 2.5.5",
+                      "re-run2, a re-host, co-host, on-rig and in_box; is_server, on_rig2, no-linux",
+                      "wl-xgameover wl_xcon wl-xcon2027 for_t6 zz-boxes zz-serverless"])
     assert machines(text) == []
 
 
