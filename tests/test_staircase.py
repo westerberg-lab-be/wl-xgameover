@@ -734,6 +734,20 @@ def test_frozen_and_full_task_trials_feed_no_bar_and_end_no_visit():
     assert _bar(_slice(sim.synthetic_session(trials))) == (pytest.approx(2 / 3), 3)
 
 
+def test_a_trial_without_the_rig_s_outcome_moves_no_bar():
+    """The last trial has no line, so how its switch stood is not known: it is not a trial with the
+    switch on, and the stage whose bar this is stays the last one that fed it."""
+    trials = (_fade([1.0] * 8, ["correct"] * 6 + ["wrong_target"] * 2, shaping="on")
+              + [SimTrial("correct", block_type="Crowd", shaping=shaping) for shaping in ("full", "full", None)])
+    view = sim.synthetic_session(trials)
+    rows = view.trials.rows()
+    rows[-1].update(rig_outcome=None, outcome="strobed_correct")
+    cut = dataclasses.replace(view, trials=Table.from_rows(rows, columns=view.trials.columns))
+    assert _bar(_slice(cut)) == (0.75, 8)
+    # With its line, one from before the switch is on, as ever: it begins Crowd's own bar.
+    assert _bar(_slice(view))[0] != 0.75
+
+
 def test_the_stage_bar_is_the_last_bar_n_answers():
     trials = _fade([1.0] * 60, ["wrong_target"] * 10 + ["correct"] * 50)
     assert _bar(_slice(sim.synthetic_session(trials))) == (1.0, 50)

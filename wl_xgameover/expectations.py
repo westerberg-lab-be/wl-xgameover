@@ -11,7 +11,10 @@ verdict nobody can see the basis of"). An expectation is `not_evaluable`, with t
   needs 50"), has no value, or the metric names no count;
 - its metric has no value this session;
 - its metric means something within this session alone (`BlockNumbers.session_only`, a pupil in
-  uncalibrated pixels), so no bound set for every session applies; its value is then left out.
+  uncalibrated pixels), so no bound set for every session applies; its value is then left out;
+- its value is only the least it can be (`BlockNumbers.lower_bounds`, a total with some of its fluid
+  not known), and what is not known could change the verdict: at or above `at_least` with no `at_most`
+  it is `met`, and above `at_most` `not_met`, whatever the rest is.
 
 Otherwise it is `met` when the value is at least `at_least` and at most `at_most`, both inclusive,
 and `not_met` naming the bound it broke. The count is checked before the value: a session of 0
@@ -27,11 +30,14 @@ from wl_xgameover.blocks import Metric
 from wl_xgameover.declaration import Expectation, parse_basis
 from wl_xgameover.report import BasisModel, BlockEntry, BlockNumbers, ExpectationResult
 
-__all__ = ["SESSION_ONLY_NOTE", "evaluate", "shown"]
+__all__ = ["LOWER_BOUND_NOTE", "SESSION_ONLY_NOTE", "evaluate", "shown"]
 
 #: Why a metric that means something within its session alone (`BlockNumbers.session_only`) is
 #: neither held to a bound nor compared with the past.
 SESSION_ONLY_NOTE = "its unit here is {unit}, so it means something within this session alone and is compared with nothing"
+
+#: Why a metric that is only the least it can be (`BlockNumbers.lower_bounds`) is not judged or compared.
+LOWER_BOUND_NOTE = "only the least it can be is known (at least {value}), since some of what it counts is not known"
 
 
 def shown(value: float) -> str:
@@ -70,6 +76,15 @@ def _judge(expectation: Expectation, numbers: Mapping[str, BlockNumbers], entrie
             return "not_evaluable", f"{shown(count)} {unit}, needs {expectation.min_n}", value, count
     if value is None:
         return "not_evaluable", f"{expectation.metric} has no value this session", None, count
+    if name in numbers[block].lower_bounds:
+        # Past a most, more only breaks it further; at a least with no most, more only meets it further.
+        broken = expectation.at_most is not None and value > expectation.at_most
+        met = expectation.at_most is None and value >= expectation.at_least
+        if not (broken or met):
+            return "not_evaluable", LOWER_BOUND_NOTE.format(value=shown(value)), value, count
+        if broken:
+            return ("not_met", f"at least {shown(value)}, which is above at_most {shown(expectation.at_most)}", value,
+                    count)
     if expectation.at_least is not None and value < expectation.at_least:
         return "not_met", f"{shown(value)} is below at_least {shown(expectation.at_least)}", value, count
     if expectation.at_most is not None and value > expectation.at_most:

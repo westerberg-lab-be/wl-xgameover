@@ -19,7 +19,8 @@ latest among the earlier sessions.
 **A value that means something within its own session alone** (`BlockNumbers.session_only`, a pupil in
 uncalibrated pixels) **is left out too**, this session's or an earlier one's, and so is a value in
 another unit than the series': pixels are never drawn beside millimeters, nor one session's pixels
-beside another's. A note counts them.
+beside another's. **So is a value that is only the least it can be** (`BlockNumbers.lower_bounds`, a
+total with some of its fluid not known), which would read as a low day. A note counts each kind.
 
 **A marker is a training step: wherever consecutive sessions differ** in one of `KINDS`:
 - `stage`: the furthest stage reached, by its name (the `staircase` block's `stage_reached` in
@@ -220,10 +221,11 @@ class History:
         units = _units(settings.series, this.numbers, earlier)
         rows, unknown_config = [], 0
         other_version = dict.fromkeys(settings.series, 0)
-        apart = {key: sum(_apart(numbers, key, units.get(key)) for numbers in
-                          [this.numbers.get(key.partition(".")[0]),
-                           *(session.numbers.get(key.partition(".")[0]) for session in earlier)])
+        given = {key: [this.numbers.get(key.partition(".")[0]),
+                       *(session.numbers.get(key.partition(".")[0]) for session in earlier)]
                  for key in settings.series}
+        apart = {key: sum(_apart(numbers, key, units.get(key)) for numbers in given[key]) for key in settings.series}
+        least = {key: sum(_least(numbers, key) for numbers in given[key]) for key in settings.series}
         for session in earlier:
             values = {}
             for key in settings.series:
@@ -248,6 +250,8 @@ class History:
                              f"{'it' if count == 1 else 'them'})")
         notes += [f"{key}: {_plural(count, 'session')} gave it in a unit that means something within one session alone, or "
                   "in another unit than the rest, so no value is shown there" for key, count in apart.items() if count]
+        notes += [f"{key}: {_plural(count, 'session')} gave only the least it can be, since some of what it counts is not "
+                  "known, so no value is shown there" for key, count in least.items() if count]
         notes += [f"{key}: this session's {key.partition('.')[0]} gave no numbers" for key in settings.series
                   if key.partition(".")[0] not in this.numbers]
         if unknown_config:
@@ -328,8 +332,14 @@ def _apart(numbers: BlockNumbers | None, key: str, unit: str | None) -> bool:
     return metric in numbers.session_only or numbers.units.get(metric) != unit
 
 
+def _least(numbers: BlockNumbers | None, key: str) -> bool:
+    """Whether `numbers` gave only the least that `key` can be."""
+    metric = key.partition(".")[2]
+    return numbers is not None and numbers.metrics.get(metric) is not None and metric in numbers.lower_bounds
+
+
 def _value(numbers: BlockNumbers | None, key: str, unit: str | None) -> float | None:
-    if numbers is None or _apart(numbers, key, unit):
+    if numbers is None or _apart(numbers, key, unit) or _least(numbers, key):
         return None
     value = numbers.metrics.get(key.partition(".")[2])
     return None if value is None else float(value)

@@ -25,7 +25,9 @@ and is counted once. A view whose source carries no control record, or a
 control paying fluid that states no amount, leaves the total and its own part missing, with a note,
 never a total short by an unknown amount.
 `n_rewarded` counts the trials that commanded any. A trial with no fluid recorded counts toward
-neither its sum nor `n_rewarded`, with a note. **Where no trial's fluid is recorded, how much was
+neither its sum nor `n_rewarded`: `n_fluid_known` says how many of `total_trials` have theirs
+recorded, and where some have not, each number short by them is **the least it can be, not the
+total** (`lower_bounds`): a note says "at least", and no flag or history compares it. **Where no trial's fluid is recorded, how much was
 commanded is not known, and not 0**: `n_rewarded`, `fluid_trials_ml` and `fluid_commanded_ml` are
 missing, with a note, as are `over_time`'s rewards; so for the other fluid, when none of the trials
 held apart has its own recorded.
@@ -141,6 +143,8 @@ class SessionStats:
                                   "they ran, not a claim about the system's timing."),
         "span_s": Metric("s", "The first run's start to the last run's stop, gaps between runs included."),
         "n_rewarded": Metric("trials", "The trials that commanded fluid (`fluid_ml` above 0)."),
+        "n_fluid_known": Metric("trials", "The trials whose fluid is recorded; under `total_trials`, the fluids and "
+                                          "n_rewarded are the least they can be.", flaggable=False),
         "fluid_commanded_ml": Metric("mL", "The fluid commanded, not delivered (the delivered line counts reward "
                                            "commands, and the fluid received is a reservoir reading; the PI's rule, "
                                            "2026-10-18): the trials', the manual rewards' and the other fluid, as wl-xcon totals "
@@ -183,8 +187,9 @@ class SessionStats:
             notes.append("no trial has its fluid recorded, so the fluid commanded on trials, the fluid commanded and "
                          "the rewarded trials are not given")
         elif missing:
-            notes.append(f"{_count(missing, 'trial')} {'has' if missing == 1 else 'have'} no fluid recorded, so "
-                         f"{'it counts' if missing == 1 else 'they count'} toward neither the fluid nor the rewarded")
+            notes.append(f"at least {math.fsum(fluid[known]):.10g} mL was commanded on trials, and at least "
+                         f"{_count(int((fluid > 0).sum()), 'trial')} {'was' if (fluid > 0).sum() == 1 else 'were'} "
+                         f"rewarded: the fluid of {int(known.sum())} of {len(trials)} trials is known")
         total = len(trials)
         rewarded = fluid > 0 if known.any() or not total else None  # a missing fluid (NaN) is no reward
 
@@ -194,7 +199,7 @@ class SessionStats:
                                            "the pauses, the manual rewards and the tokens paid out")
         notes += change_notes + control_notes
         n_pauses = manual = other = None
-        aside, apart_notes = _fluid_apart(task)
+        aside, aside_short, apart_notes = _fluid_apart(task)
         notes += apart_notes
         if controls is not None:
             manual, note = _stated(controls, np.asarray(controls["kind"], dtype=object) == REWARD, "manual reward",
@@ -216,6 +221,7 @@ class SessionStats:
             "n_runs": len(runs),
             "run_time_s": run_time,
             "span_s": span,
+            "n_fluid_known": int(known.sum()),
             "n_rewarded": None if rewarded is None else int(rewarded.sum()),
             # fsum: a sum of 52 rewards of 0.1 mL is 5.2, not 5.1999999999999975.
             "fluid_commanded_ml": None if rewarded is None or manual is None or other is None else math.fsum(
@@ -228,6 +234,10 @@ class SessionStats:
             "n_pauses": n_pauses,
         }
 
+        short = {"n_rewarded", "fluid_trials_ml", "fluid_commanded_ml"} if missing else set()
+        short |= {"fluid_other_ml", "fluid_commanded_ml"} if aside_short else set()
+        lower_bounds = tuple(sorted(name for name in short if metrics[name] is not None))
+
         in_run = np.asarray(trials["run_number"])
         per_run = Table({
             "run_number": np.asarray(runs["run_number"], dtype=np.int64),
@@ -237,9 +247,9 @@ class SessionStats:
         })
         over_time, note = _over_time(trials, rewarded, starts, stops, settings.bin_s)
         notes += note
-        figure = _figure(over_time, settings.bin_s, rewarded is not None)
+        figure = _figure(over_time, settings.bin_s, rewarded is not None, bool(missing))
         return BlockResult(metrics=metrics, tables={"per_run": per_run, "over_time": over_time}, figures=(figure,),
-                           notes=tuple(notes))
+                           notes=tuple(notes), lower_bounds=lower_bounds)
 
 
 def _field(detail: object, name: str) -> float | None:
@@ -277,9 +287,9 @@ _APART = {"interludes": "of eye-calibration dots shown again partway",
           "uncounted": "ended because another animal came to the screen, which counts for neither animal,"}
 
 
-def _fluid_apart(task: TaskSlice) -> tuple[list[float] | None, list[str]]:
-    """The fluid of each trial in the task's runs that is held apart from its own, and the notes; None
-    when some are, and none has its fluid recorded."""
+def _fluid_apart(task: TaskSlice) -> tuple[list[float] | None, bool, list[str]]:
+    """The fluid of each trial in the task's runs that is held apart from its own, whether some have none
+    recorded, and the notes; None for the fluid when some are, and none has its own recorded."""
     amounts, notes, trials_apart = [], [], 0
     for part, what in _APART.items():
         trials = getattr(task, part)
@@ -296,9 +306,9 @@ def _fluid_apart(task: TaskSlice) -> tuple[list[float] | None, list[str]]:
             notes.append(f"{_count(missing, 'trial')} {what} {'has' if missing == 1 else 'have'} no fluid recorded, "
                          f"so {'it counts' if missing == 1 else 'they count'} toward no fluid")
     if trials_apart and not amounts:
-        return None, [*notes, "none of them has its fluid recorded, so the other fluid and the fluid commanded are "
-                              "not given"]
-    return amounts, notes
+        return None, True, [*notes, "none of them has its fluid recorded, so the other fluid and the fluid commanded are "
+                                    "not given"]
+    return amounts, trials_apart > len(amounts), notes
 
 
 def _runs(task: TaskSlice) -> Table:
@@ -352,10 +362,11 @@ def _bin(bin_s: float) -> str:
     return f"{bin_s / 60:g} min" if bin_s % 60 == 0 else f"{bin_s:g} s"
 
 
-def _figure(over_time: Table, bin_s: float, known: bool) -> Figure:
+def _figure(over_time: Table, bin_s: float, known: bool, short: bool) -> Figure:
     """Each bin's trials filled in navy, and the rewarded trials among them over them in magenta
     (the one accent), over minutes from the first run's start; counts tick in whole numbers. The
-    trials alone where the rewarded are not `known`."""
+    trials alone where the rewarded are not `known`; the alternative text says "at least" where they
+    are `short`, some trials' fluid not recorded."""
     from matplotlib.ticker import MaxNLocator
 
     from wl_xgameover.figures import MAGENTA, NAVY, new_figure, no_data
@@ -383,6 +394,6 @@ def _figure(over_time: Table, bin_s: float, known: bool) -> Figure:
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=2, frameon=False, borderaxespad=0.1)
     alt = (f"The trials started in each {_bin(bin_s)} bin from the first run's start, "
            f"{_count(int(counts.sum()), 'trial')} in all over {_count(len(over_time), 'bin')}, filled in navy"
-           + (f", with the {int(np.sum(over_time['rewards']))} rewarded among them filled in magenta over them."
+           + (f", with the {'at least ' if short else ''}{int(np.sum(over_time['rewards']))} rewarded among them filled in magenta over them."
               if known else "; the rewarded trials are not known, since no trial has its fluid recorded."))
     return Figure(name="over_time", title=title, alt=alt, figure=fig)

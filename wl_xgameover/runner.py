@@ -71,7 +71,7 @@ from pydantic import BaseModel, ValidationError
 from wl_xgameover import __version__, blocks
 from wl_xgameover.blocks import Block, Figure, Skip, result_problems
 from wl_xgameover.declaration import Declaration, DeclarationError, declaration_path, load
-from wl_xgameover.expectations import SESSION_ONLY_NOTE, evaluate
+from wl_xgameover.expectations import LOWER_BOUND_NOTE, SESSION_ONLY_NOTE, evaluate, shown
 from wl_xgameover.flags import flag, watched
 from wl_xgameover.library import library_keys
 from wl_xgameover.past import Past, ThisSession, read_past as _read_past
@@ -228,6 +228,7 @@ def run_block(block: type[Block], task: TaskSlice, settings: Mapping, past: Past
                                metrics=dict(result.metrics),
                                units={key: metric.unit for key, metric in block.metrics.items()} | dict(result.units),
                                session_only=sorted(result.session_only),
+                               lower_bounds=sorted(result.lower_bounds),
                                tables={name: table.rows() for name, table in result.tables.items()},
                                notes=[*result.notes, *unscored])
         dump(numbers)  # what cannot be written as strict JSON fails here, isolated, not in the writer
@@ -286,6 +287,9 @@ def _compare(declaration: Declaration, registry: Mapping[str, type[Block]], numb
         value = None if given is None else given.metrics.get(name)
         if given is not None and name in given.session_only:
             notes.append(f"{metric}: {SESSION_ONLY_NOTE.format(unit=given.units[name])}")
+            continue
+        if given is not None and name in given.lower_bounds:
+            notes.append(f"{metric}: {LOWER_BOUND_NOTE.format(value=shown(value))}")
             continue
         history = past.values(metric, registry[block].version, identity.session_datetime,
                               unit=None if given is None else given.units.get(name))

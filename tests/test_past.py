@@ -364,6 +364,7 @@ def test_a_value_of_its_session_alone_or_in_another_unit_is_no_past_value():
 
     past = Past((_session("mm", DAY, numbers(4.0, "mm")),
                  _session("pixels", DAY + dt.timedelta(days=1), numbers(40.0, "px", session_only=["percent_correct"])),
+                 _session("part", DAY + dt.timedelta(days=1), numbers(1.0, "mm", lower_bounds=["percent_correct"])),
                  _session("cm", DAY + dt.timedelta(days=2), numbers(0.4, "cm"))))
     end = DAY + dt.timedelta(days=9)
     assert past.values(METRIC, 2, end, unit="mm") == [("mm", 4.0)]

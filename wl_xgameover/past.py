@@ -123,15 +123,17 @@ class Past:
         left out, and so is a demo. **An undated session (`before` None) has no earlier session**:
         it is before nothing and after nothing, as the runner's flags hold it (`UNDATED_NOTE`),
         so none is returned, never every dated one (the final review's Minor 3). **Nor is a value that
-        means something within its own session alone** (`BlockNumbers.session_only`), nor, given a
-        `unit`, one in any other."""
+        means something within its own session alone** (`BlockNumbers.session_only`), or is only the least it
+        can be (`lower_bounds`), nor, given a `unit`, one in any other."""
         if before is None:
             return []
         block, _, name = metric.partition(".")
         history = []
         for session in self.sessions(before):
             numbers = session.numbers.get(block)
-            if numbers is None or numbers.block_version != block_version or name in numbers.session_only:
+            if numbers is None or numbers.block_version != block_version:
+                continue
+            if name in numbers.session_only or name in numbers.lower_bounds:
                 continue
             if unit is not None and numbers.units.get(name, unit) != unit:
                 continue

@@ -65,8 +65,8 @@ How it is read from the trials, each as the rig reads it:
 - **the current stage** is the block type of the last trial that fed a bar, and its window is that
   stage's trailing visit, the trials since the run last entered it: the rig starts both windows
   afresh at a stage's entry. A trial drawn with the training switch frozen or on the full task
-  (`shaping` other than on; a line from before the switch, none, is on) feeds no bar and ends no
-  visit, as the rig's replay of a record passes over it (`taskd.went_on`);
+  (`shaping` other than on; a line from before the switch, none, is on), or with no line of the
+  rig's at all, so that how the switch stood is not known, feeds no bar and ends no visit, as the rig's replay of a record passes over it (`taskd.went_on`);
 - **an answer** is a trial whose outcome is one of `answered` (`behavior_summary.ANSWERED`, the
   rig's answers, a break on a catch trial among them), right when one of `correct`;
 - **at the hardest step** is every trial of a stage without a staircase, and in a staircased stage
@@ -103,7 +103,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from wl_xgameover.behavior_summary import ANSWERED, CORRECT, fraction, in_trial_order
 from wl_xgameover.blocks import BlockResult, Figure, Metric
-from wl_xgameover.session import SETTING_PREFIX
+from wl_xgameover.session import SETTING_PREFIX, rig_scored
 from wl_xgameover.table import Table, natural, plain
 
 if TYPE_CHECKING:
@@ -382,7 +382,7 @@ def _stage_bar(trials: Table, values: np.ndarray, settings: BaseModel) -> tuple[
     judged. `trials` are in trial order, and `values` each one's value of its stage's staircased
     setting (NaN where none)."""
     shaping = [plain(value) for value in trials["shaping"]]
-    fed = np.array([value in ("on", None) for value in shaping], dtype=bool)
+    fed = np.array([value in ("on", None) for value in shaping], dtype=bool) & rig_scored(trials)
     if not len(fed):
         return 0, 0, []
     if not fed.any():

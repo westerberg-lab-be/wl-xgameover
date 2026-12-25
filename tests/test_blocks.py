@@ -269,5 +269,7 @@ def test_a_result_s_units_and_session_only_name_declared_metrics():
     metrics = dict.fromkeys(block.metrics)
     assert blocks.result_problems(block, blocks.BlockResult(metrics, units={"n_trials": "u"},
                                                             session_only=("n_trials",))) == []
-    assert blocks.result_problems(block, blocks.BlockResult(metrics, units={"x": "u"}, session_only=("y",))) == [
-        "units names 'x', a metric it does not declare", "session_only names 'y', a metric it does not declare"]
+    assert blocks.result_problems(block, blocks.BlockResult(metrics, units={"x": "u"}, session_only=("y",),
+                                                            lower_bounds=("z",))) == [
+        "units names 'x', a metric it does not declare", "session_only names 'y', a metric it does not declare",
+        "lower_bounds names 'z', a metric it does not declare"]

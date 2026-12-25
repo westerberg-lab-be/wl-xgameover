@@ -271,6 +271,11 @@ class BlockNumbers(_Model):
     session_only: list[str] = Field(default_factory=list, description=(
         "The metrics that mean something within this session alone: never drawn, averaged or compared with another "
         "session's, nor held to a bound."))
+    #: The metrics part of whose data is not known (the fluid, when some trials have none recorded):
+    #: each is the least the true number can be, and is shown as "at least".
+    lower_bounds: list[str] = Field(default_factory=list, description=(
+        "The metrics that are the least the true number can be, since part of what they count is not known: shown "
+        "as \"at least\", and never drawn, averaged or compared with another session's."))
     tables: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
 
@@ -284,8 +289,9 @@ class BlockNumbers(_Model):
         if set(self.units) != set(self.metrics):
             raise ValueError(f"units name {sorted(self.units)}, metrics {sorted(self.metrics)}; each metric has one "
                              "unit")
-        if unknown := sorted(set(self.session_only) - set(self.metrics)):
-            raise ValueError(f"session_only names {unknown}, which are no metrics here")
+        for said, named in (("session_only", self.session_only), ("lower_bounds", self.lower_bounds)):
+            if unknown := sorted(set(named) - set(self.metrics)):
+                raise ValueError(f"{said} names {unknown}, which are no metrics here")
         return self
 
 

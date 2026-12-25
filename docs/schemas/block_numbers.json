@@ -10,6 +10,14 @@
       "title": "Block Version",
       "type": "integer"
     },
+    "lower_bounds": {
+      "description": "The metrics that are the least the true number can be, since part of what they count is not known: shown as \"at least\", and never drawn, averaged or compared with another session's.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Lower Bounds",
+      "type": "array"
+    },
     "metrics": {
       "additionalProperties": {
         "anyOf": [

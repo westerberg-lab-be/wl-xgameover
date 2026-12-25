@@ -657,6 +657,12 @@
           "flaggable": true,
           "unit": "mL"
         },
+        "n_fluid_known": {
+          "count": null,
+          "description": "The trials whose fluid is recorded; under `total_trials`, the fluids and n_rewarded are the least they can be.",
+          "flaggable": false,
+          "unit": "trials"
+        },
         "n_parameter_changes": {
           "count": null,
           "description": "A person's acts on a setting in the task's runs, as wl-xsavefile counts them: one an act, a revert's rows one.",

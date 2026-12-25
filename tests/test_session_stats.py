@@ -96,6 +96,7 @@ def test_it_is_registered_and_keeps_the_interface():
         "run_time_s": ("s", True, None),
         "span_s": ("s", True, None),
         "n_rewarded": ("trials", True, None),
+        "n_fluid_known": ("trials", False, None),
         "fluid_commanded_ml": ("mL", True, None),
         "fluid_trials_ml": ("mL", True, None),
         "fluid_manual_ml": ("mL", True, None),
@@ -119,6 +120,25 @@ def test_fluid_is_the_sum_commanded_and_is_named_so():
     assert result.metrics["total_trials"] == 3
     description = SessionStats.metrics["fluid_commanded_ml"].description
     assert "commanded" in description and "not" in description and "delivered" in description
+
+
+def test_a_day_with_no_reward_is_0_when_its_fluid_is_known():
+    result = _run(_slice(_with_records(sim.synthetic_session([SimTrial("wrong_target", fluid_ml=0.0)] * 3))))
+    assert [result.metrics[key] for key in ("n_rewarded", "n_fluid_known", "fluid_trials_ml", "fluid_other_ml",
+                                            "fluid_commanded_ml")] == [0, 3, 0.0, 0.0, 0.0]
+    assert result.lower_bounds == () and sum(row["rewards"] for row in result.tables["over_time"].rows()) == 0
+    assert result.figures[0].title == "Trials and rewards over time"
+
+
+def test_a_total_with_some_fluid_unknown_says_at_least():
+    trials = [SimTrial("correct", fluid_ml=0.2), SimTrial("correct", fluid_ml=None), SimTrial("correct", fluid_ml=0.3)]
+    result = _run(_slice(_with_records(sim.synthetic_session(trials))))
+    assert (result.metrics["n_fluid_known"], result.metrics["total_trials"]) == (2, 3)
+    assert (result.metrics["n_rewarded"], result.metrics["fluid_commanded_ml"]) == (2, pytest.approx(0.5))
+    assert set(result.lower_bounds) == {"n_rewarded", "fluid_trials_ml", "fluid_commanded_ml"}
+    assert ("at least 0.5 mL was commanded on trials, and at least 2 trials were rewarded: the fluid of 2 of 3 trials "
+            "is known") in result.notes
+    assert "at least 2 rewarded" in result.figures[0].alt
 
 
 def test_the_fluid_sum_is_the_nearest_number_to_the_true_sum():
@@ -196,6 +216,9 @@ def test_an_interlude_s_trials_count_as_no_trial_but_their_fluid_was_commanded()
     assert result.notes == (
         "3 trials of eye-calibration dots shown again partway are in no count here; their fluid is in the other fluid",
         "1 trial of eye-calibration dots shown again partway has no fluid recorded, so it counts toward no fluid")
+    # The one apart whose fluid is not known makes the other fluid, and the whole, the least it can be.
+    assert result.lower_bounds == ("fluid_commanded_ml", "fluid_other_ml")
+    assert result.metrics["n_fluid_known"] == 2
 
 
 def test_a_trial_that_counts_for_no_animal_is_in_no_count_and_a_dose_on_it_is_not_lost():
@@ -311,7 +334,7 @@ def test_a_run_marked_bad_is_left_out_of_every_count():
                          controls=[{"time_s": 101.0, "run_number": 2, "kind": "pause", "by_kind": "box"}])
     result = _run(_slice(view))
     assert result.metrics == {"total_trials": 2, "n_runs": 1, "run_time_s": 60.0, "span_s": 60.0,
-                              "n_rewarded": 2, "fluid_commanded_ml": pytest.approx(0.2),
+                              "n_rewarded": 2, "n_fluid_known": 2, "fluid_commanded_ml": pytest.approx(0.2),
                               "fluid_trials_ml": pytest.approx(0.2), "fluid_manual_ml": 0.0,
                               "fluid_other_ml": 0.0, "trials_per_min": 2.0,
                               "n_parameter_changes": 0, "n_pauses": 0}
@@ -458,7 +481,7 @@ def test_a_trial_without_fluid_or_a_time_is_said():
     assert result.metrics["fluid_trials_ml"] == pytest.approx(0.2)
     assert result.metrics["n_rewarded"] == 2 and result.metrics["total_trials"] == 3
     notes = "\n".join(result.notes)
-    assert "1 trial has no fluid recorded" in notes
+    assert "at least 0.2 mL was commanded on trials, and at least 2 trials were rewarded: the fluid of 2 of 3" in notes
     assert "1 trial has no start time" in notes
     assert sum(result.tables["over_time"]["trials"]) == 2
 

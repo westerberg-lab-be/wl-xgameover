@@ -847,3 +847,15 @@ def test_pixels_are_never_drawn_beside_millimeters_or_another_sessions_pixels():
     # A session with no value, whose unit is the catalogue's, hides no other's.
     values, titles, note = shown((4.0, "mm"), this=(None, "the file's pupil unit"))
     assert (values, titles, note) == ([4.0, None], ["Fraction correct (mm)"], [])
+
+
+def test_a_value_that_is_only_a_lower_bound_is_not_drawn():
+    key = "behavior_summary.percent_correct"
+    whole, part = (_numbers_of("behavior_summary", percent_correct=value) for value in (0.8, 0.3))
+    part = part.model_copy(update={"lower_bounds": ["percent_correct"]})
+    result = _history([_past_session("a", START, numbers=[part]),
+                       _past_session("b", START + dt.timedelta(days=1), numbers=[whole])], this=[part])
+    assert [row[key] for row in result.tables["series"].rows()] == [None, 0.8, None]
+    (note,) = [text for text in result.notes if text.startswith(key)]
+    assert note == (f"{key}: 2 sessions gave only the least it can be, since some of what it counts is not known, so "
+                    "no value is shown there")

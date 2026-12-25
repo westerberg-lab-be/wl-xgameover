@@ -79,6 +79,20 @@ def test_too_few_trials_is_not_evaluable():
         "not_evaluable", "min_n is 10, but test_summary.rt_ms names no count to hold to it", 250, None)
 
 
+def test_a_lower_bound_is_judged_only_where_it_settles_the_matter():
+    """At least 60 of something: a least of 50 is met whatever the rest, a most of 50 is broken, and a
+    least of 70 or a most of 70 may be either."""
+    numbers = _numbers(percent_correct=60.0, n_answered=100).model_copy(update={"lower_bounds": ["percent_correct"]})
+    judged = {name: _one(_expect(**bounds), {"test_summary": numbers}).result for name, bounds in {
+        "least 50": {"at_least": 50}, "most 50": {"at_most": 50}, "least 70": {"at_least": 70},
+        "most 70": {"at_most": 70}, "50 to 70": {"at_least": 50, "at_most": 70}}.items()}
+    assert judged == {"least 50": "met", "most 50": "not_met", "least 70": "not_evaluable",
+                      "most 70": "not_evaluable", "50 to 70": "not_evaluable"}
+    unsure = _one(_expect(at_most=70), {"test_summary": numbers})
+    assert (unsure.value, unsure.reason) == (60.0, "only the least it can be is known (at least 60), since some of what "
+                                                   "it counts is not known")
+
+
 def test_a_missing_metric_or_a_block_that_did_not_run_is_not_evaluable():
     missing = _one(_expect("test_summary.rt_ms", at_most=300))
     assert (missing.result, missing.reason, missing.value) == (

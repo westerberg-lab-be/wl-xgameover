@@ -28,7 +28,9 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
   row and each scoring block's notes count them; with none of the rig's outcomes, the scoring blocks
   are skipped and what rests on them is not evaluable, with that reason.
 - **What a record does not hold is missing, never 0**: the fluid, the stepped trials, the training
-  switch, the microsaccades of an epoch nobody was measured in.
+  switch, the microsaccades of an epoch no trial was measured in. **A total short of some trials' fluid
+  is the least it can be** (`lower_bounds` in `numbers.json`, `n_fluid_known` beside it): shown as "at
+  least", in no flag or history, and judged by an expectation only where the rest could not matter.
 - **A pupil in the older tracker's pixels** is the longer axis of the fitted ellipse, relative and
   unchecked: its metrics are `session_only` in `numbers.json`, and no flag, expectation or history
   compares them with anything.
@@ -58,7 +60,8 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
 - **wl.works**: W1 to W6 accepted (`docs/pending-wl-works-amendments.md`). To tell it with the merge:
   the schema names and the manifest's field are `wl-xgameover/…` and `wl_xgameover`; a count is an
   integer in `numbers.json` and in an expectation's `value` and `n`; `session_stats` is version 3,
-  with `fluid_other_ml`; `n_rewarded` and the fluids are null where no trial's fluid is recorded;
+  with `fluid_other_ml`; `n_rewarded` and the fluids are null where no trial's fluid is recorded,
+  and named in `lower_bounds`, to be shown as "at least", where some trials' is not (`n_fluid_known`);
   `behavior_summary` has `n_scored`, which each `share_` is over; an outcome may be `strobed_<outcome>`,
   whose `share` is null; `blocks.json` has a need `rig_outcomes`; a metric's unit is read from `numbers.json`, not from `blocks.json`, since a
   file may decide it, and one named in `session_only` is never drawn across sessions; the manifest has `side`, and `history`'s `series` table `partial`.

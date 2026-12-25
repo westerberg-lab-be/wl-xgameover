@@ -480,6 +480,27 @@ def test_an_exchange_on_a_trial_with_no_line_is_in_the_fluid_commanded(frozen, m
     assert metrics["fluid_commanded_ml"] == pytest.approx(0.9)
 
 
+def test_a_partial_total_is_shown_and_compared_with_nothing(frozen, tmp_path, monkeypatch):
+    """Through a whole run: watched, and drawn in the history."""
+    path = _file(frozen, 5, "rewards")
+    watched = "session_stats.fluid_commanded_ml"
+    declare(tmp_path / "xtasks", "rf_map", "session_stats",
+            extra=f'[[blocks]]\nname = "history"\n[blocks.settings]\nseries = ["{watched}"]\n'
+                  f"[flags]\nwatch = ['{watched}']\n")
+    _read_as(monkeypatch, path, trials=_trials_without(path, 2))
+    folder = _analyze(path, tmp_path) / "rf_map"
+    numbers = json.loads((folder / "session_stats" / "numbers.json").read_text())
+    assert numbers["metrics"]["fluid_commanded_ml"] == pytest.approx(0.9)
+    assert (numbers["metrics"]["n_fluid_known"], numbers["metrics"]["total_trials"]) == (4, 5)
+    assert numbers["lower_bounds"] == ["fluid_commanded_ml", "fluid_trials_ml", "n_rewarded"]
+    report = json.loads((folder / "report.json").read_text())
+    assert (report["flags"], report["flag_notes"]) == ([], [
+        f"{watched}: only the least it can be is known (at least {numbers['metrics']['fluid_commanded_ml']!r}), since "
+        "some of what it counts is not known"])
+    history = json.loads((folder / "history" / "numbers.json").read_text())
+    assert [row[watched] for row in history["tables"]["series"]] == [None]
+
+
 def test_fluid_the_record_does_not_hold_is_missing_not_none_given(frozen):
     """The kiosk's day writes no fluid on any line: how much it gave is not known, and not 0."""
     view = preproc.open_nwb(_file(frozen, 2, "kiosk-day"))

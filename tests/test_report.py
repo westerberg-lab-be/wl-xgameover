@@ -250,3 +250,11 @@ def test_exported_schemas_match_the_models(tmp_path):
         assert path.read_bytes() == (ROOT / "docs" / "schemas" / path.name).read_bytes(), path.name
     assert json.loads((tmp_path / "task_report.json").read_text())["properties"]["schema"]["const"] == \
         "wl-xgameover/task_report/1"
+
+
+@pytest.mark.parametrize("said", ["session_only", "lower_bounds"])
+def test_a_list_of_metrics_names_only_those_given(said):
+    given = {"block": "x", "block_version": 1, "metrics": {"n": 1}, "units": {"n": "trials"}}
+    assert getattr(report.BlockNumbers(**given, **{said: ["n"]}), said) == ["n"]
+    with pytest.raises(ValidationError, match=f"{said} names"):
+        report.BlockNumbers(**given, **{said: ["m"]})
