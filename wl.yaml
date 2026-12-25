@@ -37,10 +37,10 @@ builds_on: [dws, mws]
 
 third_party:
   - name: python
-    constraint: ">=3.11"
+    constraint: ">=3.13"
     why: >-
       `tomllib`, which reads a task's analysis declaration, entered the
-      standard library in 3.11. CI runs 3.11 and 3.13.
+      standard library in 3.11; the lab runs 3.13 only (2026-12-20). CI runs 3.13.
   - name: numpy
     constraint: ">=1.26"
     why: >-
@@ -153,3 +153,45 @@ publishes:
       job does, can declare that it depends on it (as `consumes`), and
       `wlo dependents wl-xeval` names it. A `requires` edge would close a
       cycle, since this package already requires wl-xpreproc.
+
+learnings:
+  - at: docs/pitfalls.md
+    topics: [testing, mutation, ci]
+    what: >-
+      Failure modes this package is designed against: a neighbor's checkout
+      that is missing reads green, the mutation harness's exit code is not its
+      verdict, "navy" is not the lab's navy, a README is not a registry.
+
+tools:
+  - name: mutate
+    at: tools/mutate.py
+    topics: [testing, mutation]
+    what: >-
+      Proves a test can fail: neuters one function (or sweeps a module), runs
+      the suite and reports whether a test noticed. A copy of wl-xcon's.
+    forked_from:
+      package: wl-xcon
+      at: tools/mutate.py
+      commit: 293a66e185923432cefc4b3f440ddac915c708b1
+
+  - name: mutation-gate
+    at: tools/mutation_gate.py
+    topics: [testing, mutation, ci]
+    what: >-
+      Selects the modules a change needs mutated and shards the functions
+      across CI machines. A copy of wl-xcon's.
+    forked_from:
+      package: wl-xcon
+      at: tools/mutation_gate.py
+      commit: 293a66e185923432cefc4b3f440ddac915c708b1
+
+  - name: suite-progress
+    at: tools/suite_progress/
+    topics: [testing, mutation]
+    what: >-
+      The pytest plugin mutate.py loads to record which tests started, failed
+      and finished in a suite it had to kill. A copy of wl-xcon's.
+    forked_from:
+      package: wl-xcon
+      at: tools/suite_progress/
+      commit: 293a66e185923432cefc4b3f440ddac915c708b1
