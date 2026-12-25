@@ -18,11 +18,11 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
   schemas in `docs/schemas/`). It reads wl-xsavefile's canonical NWB files
   (`preproc.open_nwb`, layouts 1 to 6) and, for tests and samples, rig records
   (`preproc.read_rig_session`); a file the reader refuses is exit 5.
-- **The pop-out's declaration** is on wl-xtasks' `popout-analysis` branch, with the PI's answers of
+- **The pop-out's declaration** is on wl-xtasks' `main`, with the PI's answers of
   2026-12-06 (T13): its stage bar 75% of the last 50 answers, an abort counted wrong, a staircase
   settled by Levitt's estimate; and of 2026-12-07 (the final review's I1): answers scored as the
-  rig's bar scores them (no response wrong; a catch-trial break a failure, which the rig is to be
-  changed to agree with), the stage bar the current stage's answers at its hardest step alone
+  rig's bar scores them (no response wrong; a catch-trial break a failure, on the rig too since
+  2026-12-25), the stage bar the current stage's answers at its hardest step alone
   (`staircase.percent_correct_stage_bar`).
 - **The sample trees for wl.works (T14)**: `docs/fixtures/reports/`, written by
   `tools/sample_reports.py` and held to it by `tests/test_samples.py` (the tool's docstring says how
@@ -56,8 +56,6 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
   `value` and `n`, and `behavior_summary`, `outcome_grid` (2) and `staircase` (3) moved version;
   the manifest has a `side` field (a side report, `--past-from`), and `history`'s `series` table a
   `partial` column.
-- **wl-xcon**: a break on a catch trial is to count as a failure on the rig too (the PI,
-  2026-12-07); filed there separately. Until then the stage bar here and the rig's differ on it.
 - **wl-xtasks**: X1 and X2 (`docs/pending-wl-xtasks-amendments.md`).
 - Every deferred finding is a line in `docs/backlog.md`.
 

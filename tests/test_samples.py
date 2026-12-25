@@ -24,6 +24,7 @@ import pytest
 from matplotlib import image
 from test_fixtures import leaks, names
 
+from wl_xeval.declaration import load
 from wl_xeval.report import BlockNumbers, ReportManifest, TaskReport
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,3 +133,11 @@ def test_the_samples_carry_no_home_folder_and_no_name():
     found = {path.relative_to(SAMPLES).as_posix(): leaks(path, people) for path in texts}
     assert {name: lines for name, lines in found.items() if lines} == {}
     assert set(_files(SAMPLES)) >= set(BESIDE)
+
+
+def test_the_declaration_the_samples_use_is_wl_xtasks_own(xtasks_root):
+    """The scrubbed copy the samples are made with has the version of the declaration on wl-xtasks'
+    `main`: the same settings, bounds and bases, whatever its comments (XE-012)."""
+    relative = Path("tasks") / "popout_search" / "analysis.toml"
+    copy = ROOT / "tests" / "fixtures" / "xtasks" / relative
+    assert load(copy, library_keys=None).version == load(xtasks_root / relative, library_keys=None).version

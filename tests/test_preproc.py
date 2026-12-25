@@ -384,3 +384,19 @@ def test_an_interlude_s_line_is_marked_and_gives_no_setting_or_condition(preproc
     (task,) = view.tasks()
     slice_ = view.for_task(task)
     assert (len(slice_.trials), len(slice_.interludes)) == (4, 1)
+
+
+def test_the_rig_s_own_reaction_time_on_a_line_changes_nothing_here(preproc_root, tmp_path):
+    """`rig_rt_s`, the rig's online estimate on a trial's line (wl-xcon, since 2026-12-25; absent where
+    the trial had none): the session reads as without it, so no block can report it as its own."""
+    copy = tmp_path / "2026-12-05_01"
+    shutil.copytree(REFERENCE_MAC, copy)
+    path = copy / "xcon" / "trials.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("".join(json.dumps(row | ({"rig_rt_s": 0.2} if n % 2 else {})) + "\n"
+                            for n, row in enumerate(rows)))
+    given = preproc.read_rig_session(copy, "REFERENCE", identifier="mac")
+    plain = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="mac")
+    assert given.trials.columns == plain.trials.columns and "rig_rt_s" not in given.trials.columns
+    assert given.trials.rows() == plain.trials.rows()
+    assert (given.conditions, given.notes) == (plain.conditions, plain.notes)

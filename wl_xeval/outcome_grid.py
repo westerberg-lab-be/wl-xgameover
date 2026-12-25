@@ -12,8 +12,8 @@ own (`behavior_summary.CORRECT` and `ANSWERED`), so the two blocks never disagre
 setting. **Each is scored as the rig's bar scores it, and as the PI ruled** (`behavior_summary`'s
 docstring, which states each rule): an abort is an answer and wrong (the PI, 2026-12-06, "Count it
 as wrong"); so is no response, the go come and no saccade made before the window closed (the PI,
-2026-12-07, as the rig counts it); and a break on a catch trial is a failure (the PI, 2026-12-07;
-the rig ignores it today, his "mistake on the rig", which wl-xcon is to change to agree). A cell
+2026-12-07, as the rig counts it); and a break on a catch trial is a failure (the PI, 2026-12-07,
+as the rig counts it). A cell
 counts each in its `n_<outcome>` and in `n_answered`, and none in its percent correct.
 
 **It needs the trials alone**, so a declaration may run it `online` or `both` (XE1): wl-xonline

@@ -16,7 +16,9 @@ an eye the trace reads, so where the eye was at the go is not known) or `"no_sac
 in the window). `share_missing` is their share of the considered trials.
 
 **The rig's reaction time** is from the go to the first `rig_onset_code` at or after it, in the
-trial. Where the two are compared (`rig_onset_code` declared, the go found and the eye seen at
+trial: two strobed instants of the recording. **It is not the trial line's own `rig_rt_s`** (wl-xcon,
+since 2026-12-25), the rig's online estimate for a live panel, a count of frames that wl-xcon says is
+not the reaction time an analysis reports: nothing here reads that key. Where the two are compared (`rig_onset_code` declared, the go found and the eye seen at
 it), `disagreement` is `"timing"` (both found a saccade, more than `disagree_s` apart), `"none"`
 (both, within it), `"offline_only"`, `"rig_only"` or `"neither"`; a trial not compared has none.
 `share_disagree` is timing, offline-only and rig-only over the trials compared, "neither" an

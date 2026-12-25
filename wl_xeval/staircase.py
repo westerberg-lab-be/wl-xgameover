@@ -67,8 +67,8 @@ How it is read from the trials, each as the rig reads it:
   afresh at a stage's entry. A trial drawn with the training switch frozen or on the full task
   (`shaping` other than on; a line from before the switch, none, is on) feeds no bar and ends no
   visit, as the rig's replay of a record passes over it (`taskd.went_on`);
-- **an answer** is a trial whose outcome is one of `answered` (`behavior_summary.ANSWERED`, which
-  is the rig's answers with the PI's `catch_break`), right when one of `correct`;
+- **an answer** is a trial whose outcome is one of `answered` (`behavior_summary.ANSWERED`, the
+  rig's answers, a break on a catch trial among them), right when one of `correct`;
 - **at the hardest step** is every trial of a stage without a staircase, and in a staircased stage
   a trial whose setting was at the stage's `hardest` value (to within 1e-9) or beyond it the
   harder way (`task.at_hardest`). A staircased stage whose hardest step is not declared has no
@@ -249,7 +249,7 @@ class Staircase:
             "correct_reject, which wl-xcon's codes mark correct too); `behavior_summary`'s default."))
         answered: tuple[str, ...] = Field(default=ANSWERED, description=(
             "The outcomes that are an answer, right or wrong, for the stage bar: `behavior_summary`'s default, the "
-            "rig's bar's answers with a break on a catch trial a failure (the PI, 2026-12-07)."))
+            "rig's bar's own answers, a break on a catch trial a failure among them (the PI, 2026-12-07)."))
         hardest: dict[str, Hardest] = Field(default_factory=dict, description=(
             "Each staircased stage's hardest step, by its block type: the value of its setting there, and which "
             "way is harder. A stage without a staircase is at its hardest step on every trial."))

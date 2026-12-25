@@ -91,13 +91,23 @@ def test_it_is_registered_and_keeps_the_interface():
     assert not metrics["n_last"].flaggable and not metrics["n_catch"].flaggable
 
 
-#: The rig's bar's classes (wl-xcon `paradigms` at `62edee3b`, `wl_xcon/task.py`): `RIGHT`, and
-#: `STAIRCASE_FAILURES` = `(ANSWERS - RIGHT) | {NO_RESPONSE, TARGET_BREAK, ABORT}`, where `ANSWERS` is
-#: the target, distractor and withhold families' outcomes. Written out, so a change there is a change
-#: here someone reads; `task.staircase_verdict` gives every other outcome neither.
+#: The rig's bar's classes (wl-xcon's `main` at `1d79a558`, `wl_xcon/task.py`): `RIGHT`, and
+#: `STAIRCASE_FAILURES` = `(ANSWERS - RIGHT) | {NO_RESPONSE, TARGET_BREAK, CATCH_BREAK, ABORT}`, where
+#: `ANSWERS` is the target, distractor and withhold families' outcomes. Written out, so a change there
+#: is a change here someone reads; `task.staircase_verdict` gives every other outcome neither.
 RIG_RIGHT = {"correct", "correct_reject"}
 RIG_FAILURES = {"early_response", "late_response", "wrong_target", "early_error", "late_error", "false_alarm",
-                "no_response", "target_break", "abort"}
+                "no_response", "target_break", "catch_break", "abort"}
+
+
+def test_the_rigs_bar_s_classes_are_wl_xcons_own(library_path):
+    """Read from wl-xcon's own `task.py`, in a process of its own."""
+    code = ("import json; from wl_xcon import task; "
+            "print(json.dumps([sorted(o.value for o in held) for held in (task.RIGHT, task.STAIRCASE_FAILURES)]))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                         cwd=library_path.parents[2]).stdout
+    right, failures = json.loads(out)
+    assert (set(right), set(failures)) == (RIG_RIGHT, RIG_FAILURES)
 
 
 def test_answered_is_the_target_distractor_and_withhold_families_with_abort_no_response_and_two_breaks():
@@ -111,13 +121,12 @@ def test_answered_is_the_target_distractor_and_withhold_families_with_abort_no_r
     assert CATCH == ("correct_reject", "false_alarm", "catch_break")
 
 
-def test_answers_are_scored_as_the_rigs_bar_scores_them_but_a_catch_break():
-    """The PI, 2026-12-07: scoring matches the rig's bar. Right is the rig's right, wrong its
-    failures; the one difference is a break on a catch trial, a failure here, which the rig ignores
-    until wl-xcon is changed to agree."""
+def test_answers_are_scored_as_the_rigs_bar_scores_them():
+    """The PI, 2026-12-07: scoring matches the rig's bar. Right is the rig's right, and wrong its
+    failures, a break on a catch trial among them."""
     assert set(CORRECT) == RIG_RIGHT
-    assert set(ANSWERED) - set(CORRECT) == RIG_FAILURES | {"catch_break"}
-    assert set(ANSWERED) == RIG_RIGHT | RIG_FAILURES | {"catch_break"}
+    assert set(ANSWERED) - set(CORRECT) == RIG_FAILURES
+    assert set(ANSWERED) == RIG_RIGHT | RIG_FAILURES
 
 
 def test_no_response_counts_as_wrong():

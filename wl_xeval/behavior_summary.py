@@ -16,12 +16,12 @@ change):
   outcome named correct that is not answered is not counted, since `percent_correct` is over the
   answered trials.
 
-**Scored as the rig's bar scores it** (wl-xcon `paradigms` at `62edee3b`: `task.staircase_verdict`,
+**Scored as the rig's bar scores it** (wl-xcon's `main` at `1d79a558`: `task.staircase_verdict`,
 which `scheduler._bar` reads; `RIGHT` and `STAIRCASE_FAILURES` in `wl_xcon/task.py`): its right
 answers are `CORRECT`, its failures every other answer of the target, distractor and withhold
-families with `no_response`, `target_break` and `abort` (TSK-33, the PI's "wrong target and no
-response are failures"). `ANSWERED` is those, with `catch_break`, which the PI rules a failure
-where the rig does not yet count it (below). Each rule, in the form of wl-xcon's
+families with `no_response`, `target_break`, `catch_break` and `abort` (TSK-33, the PI's "wrong
+target and no response are failures"). `ANSWERED` is exactly those, held to wl-xcon's own two sets
+by a test. Each rule, in the form of wl-xcon's
 `docs/references/decisions.md`:
 
 **An abort counts as wrong.**
@@ -47,10 +47,9 @@ where the rig does not yet count it (below). Each rule, in the form of wl-xcon's
 
 **A break on a catch trial counts as a failure.**
 - *Decided:* 2026-12-07, the PI, answering the same review: on a catch trial (no odd disc, where
-  the right answer is to keep fixating) a break is a failure. The rig ignores it today (its
-  `staircase_verdict` gives it neither right nor wrong), and the PI says that is the rig's
-  mistake: wl-xcon is to be changed to agree, separately. Until it is, this rule and the rig's
-  bar differ on `catch_break` alone.
+  the right answer is to keep fixating) a break is a failure. The rig ignored it then, its own
+  mistake by the PI's word; since 2026-12-25 wl-xcon's `main` counts it a failure too, in its
+  staircase and its bars (`STAIRCASE_FAILURES`), so the two agree on every outcome.
 - *Where:* `ANSWERED` here (it was there already), and `n_catch`, whose catches it ends one of.
 - *Basis:* PI decision.
 

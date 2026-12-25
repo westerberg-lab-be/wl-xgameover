@@ -836,7 +836,7 @@
               "target_break",
               "catch_break"
             ],
-            "description": "The outcomes that are an answer, right or wrong, for the stage bar: `behavior_summary`'s default, the rig's bar's answers with a break on a catch trial a failure (the PI, 2026-12-07).",
+            "description": "The outcomes that are an answer, right or wrong, for the stage bar: `behavior_summary`'s default, the rig's bar's own answers, a break on a catch trial a failure among them (the PI, 2026-12-07).",
             "items": {
               "type": "string"
             },

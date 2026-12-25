@@ -1,5 +1,5 @@
 # A copy of wl-xtasks' `tasks/popout_search/analysis.toml` for wl-xeval's sample report trees
-# (`tools/sample_reports.py`), taken 2026-12-07 from its branch `popout-analysis` at 42ad8c4, as the
+# (`tools/sample_reports.py`), taken 2026-12-25 from its `main` at 01c19b1, as the
 # PI approved it on 2026-12-06 and ruled on its stage bar on 2026-12-07. Its settings, expectations
 # and flags are as written there; its comments are left out and its `designed_by` reads a role
 # (wl-xeval is public). Neither is part of a declaration's version, so this copy's version is the

@@ -115,8 +115,7 @@ def test_an_abort_is_counted_wrong_in_its_cell():
 
 def test_no_response_and_a_catch_break_are_counted_wrong_in_their_cells():
     """The PI's rules of 2026-12-07, through behavior_summary's `ANSWERED`: no response after the go
-    is an answer and wrong, as the rig counts it, and so is a break on a catch trial, which the rig
-    ignores until wl-xcon is changed to agree."""
+    is an answer and wrong, as the rig counts it, and so is a break on a catch trial."""
     trials = [_trial("correct", "crowd", 1), _trial("no_response", "crowd", 1), _trial("no_response", "crowd", 1),
               _trial("correct_reject", "crowd", None), _trial("catch_break", "crowd", None),
               _trial("fixation_break", "crowd", None)]
