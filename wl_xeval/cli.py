@@ -9,17 +9,17 @@
 
 `--task` analyzes one task of the file and replaces only that task's folder (wl.works' ask 1).
 
-**`--past-from DIR` writes a side report** (wl-xpreproc's ask, its P3 design 2026-12-07 §5.3): history
+**`--past-from DIR` writes a side report** (wl-xsavefile's ask, its P3 design 2026-12-07 §5.3): history
 reads the animal's past from the live tree DIR, and the report is written under `--reports`, a side
 tree. It raises no flags (the PI, 2026-12-07). Nothing is written into DIR and no lock is taken there;
 the manifest says `side: true`, and a side report is never read as past (`runner`'s docstring says the
-rest). wl-xpreproc runs one for
+rest). wl-xsavefile runs one for
 a request covering only some of a task's runs, which by the PI's ruling never enters history or flags.
 
-**What wl-xpreproc's behaviour job relies on** (its P3; `tests/test_xpreproc_contract.py` pins
+**What wl-xsavefile's behaviour job relies on** (its P3; `tests/test_xsavefile_contract.py` pins
 each): exit 3 for `ReaderUnpublished` and for nothing else; `--commit`, `--xtasks-commit` and
 `--library`; `x-max-bytes` in the exported schemas; `manifest.json`'s per-task status rows; and the
-identifier's lock (`report.locked`). Changing any of them is an ask of wl-xpreproc.
+identifier's lock (`report.locked`). Changing any of them is an ask of wl-xsavefile.
 
 **`wlxe rerun` re-runs files under the current declarations** (the spec's call 5, the plan's Task
 12): one `run` a file, **oldest first** by `session_datetime` (an undated file last, files of one
@@ -29,7 +29,7 @@ once. A file that cannot be written is said and the rest still run; with `--task
 recording the task is passed over, saying so.
 
 Exit codes (the plan's "The run"): 0 a report was written, even with failed blocks (`rerun`: for
-every file not passed over), or every declaration passed; 2 usage; 3 `ReaderUnpublished` (wl-preproc
+every file not passed over), or every declaration passed; 2 usage; 3 `ReaderUnpublished` (wl-xsavefile
 publishes no NWB reader yet, ask P1); 4 a declaration was refused (`check`); 1 nothing could be
 written (`rerun`: for one file or more).
 """

@@ -6,10 +6,10 @@ Inherited from wl-xcon at T0 (2026-12-06), where each cost something first.
 
 ## P1. A neighbor's checkout that is not there reads green
 
-The tests read wl-preproc, wl-xtasks and wl-xcon from checkouts (`tests/conftest.py`). A missing
+The tests read wl-xsavefile, wl-xtasks and wl-xcon from checkouts (`tests/conftest.py`). A missing
 checkout skips the tests that need it, and a skipped contract test passes a build that checked
 nothing: wl-xcon's codec round-trip skipped for five days with three encoder mutations surviving
-(its `tests/conftest.py`, 2026-09-05). CI sets `WLXE_REQUIRE_PREPROC`, `WLXE_REQUIRE_XTASKS` and
+(its `tests/conftest.py`, 2026-09-05). CI sets `WLXE_REQUIRE_XSAVEFILE`, `WLXE_REQUIRE_XTASKS` and
 `WLXE_REQUIRE_XCON` to `1`, which turns each skip into a failure. Keep them set in every job that
 runs the suite, the mutation jobs included: a sweep's baseline with the contract tests skipped
 proves less than it appears to.
@@ -38,12 +38,12 @@ specifying against it.
 
 ## P5. A neighbor's checkout that is there may not be at the pin
 
-`tests/conftest.py` takes `../wl-xpreproc` first, whatever it has checked out. On 2026-12-06 (T2)
+`tests/conftest.py` takes `../wl-xsavefile` first, whatever it has checked out. On 2026-12-06 (T2)
 the laptop's `../wl-preproc` (as it was then named) was on a feature branch (`feat/auto-reclaim`,
 `df87f9c`), not the commit `wl.yaml` pinned (`aa743b5`), and the suite went green on it: a pass
-there says nothing about the pin. Point `WLXE_PREPROC` at a checkout of the pin (a worktree of it,
-or `git archive` of it) when the result matters; CI checks out the pin itself. wl-xpreproc's
-readers import `wl_sync`, so the local `.venv` needs wl-sync at the commit wl-xpreproc's
+there says nothing about the pin. Point `WLXE_XSAVEFILE` at a checkout of the pin (a worktree of it,
+or `git archive` of it) when the result matters; CI checks out the pin itself. wl-xsavefile's
+readers import `wl_sync`, so the local `.venv` needs wl-sync at the commit wl-xsavefile's
 `pyproject.toml` pins, as CI installs it.
 
 ## P6. A hand-break restored within a second can leave its bytecode behind

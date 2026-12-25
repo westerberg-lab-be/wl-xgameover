@@ -1,20 +1,20 @@
-"""The single import point: the one module that imports wl-xpreproc (wl-preproc until 2026-12-06).
+"""The single import point: the one module that imports wl-xsavefile (wl-xpreproc until 2026-12-24).
 
-`PREPROC` is the one place wl-xpreproc's import name is written, so its rename from wl-preproc
-(decided 2026-12-06, read here by its new name since 2026-12-07) changed one line here; its old
-import name is an alias wl-xpreproc keeps for one release, and is written nowhere in this package. Its readers are imported when a function here needs
-them, never when this module is imported: wl-preproc is a checkout, not an installed dependency,
-and `open_nwb` must raise its own error, not an `ImportError`. `tests/test_preproc.py` holds every
+`PREPROC` is the one place wl-xsavefile's import name is written, so each of its two
+renames changed one line here; its old import names are aliases it keeps for now, and are written
+nowhere in this package. Its readers are imported when a function here needs them,
+never when this module is imported: wl-xsavefile is a checkout, not an installed dependency, and
+`open_nwb` must raise its own error, not an `ImportError`. `tests/test_preproc.py` holds every
 other module to this, with the parser.
 
-**`open_nwb` is the production entry, and it refuses until it has a reader.** wl-preproc
+**`open_nwb` is the production entry, and it refuses until it has a reader.** wl-xsavefile
 publishes no NWB reader yet: its `nwb-session` artifact is `stability: planned`, and its `wl.yaml`
 says nothing should be built against the file's structure. The spec says to read through
-wl-preproc's published readers, never by guessing the layout. So `open_nwb` raises
-`ReaderUnpublished`, naming the ask (P1 in `docs/pending-wl-preproc-amendments.md`), until one is
+wl-xsavefile's published readers, never by guessing the layout. So `open_nwb` raises
+`ReaderUnpublished`, naming the ask (P1 in `docs/pending-wl-xsavefile-amendments.md`), until one is
 published.
 
-**`read_rig_session` reads a wl-xcon session folder through wl-preproc's own DB-free readers**,
+**`read_rig_session` reads a wl-xcon session folder through wl-xsavefile's own DB-free readers**,
 for tests and sample reports: `events.rigruns.read_rig_runs`, `events.rigtrials.read_rig_trials`
 and `events.rigsession.read_rig_session` for the record, and the strobed words decoded by
 `contracts.events.decode_stream` and assembled by `events.assemble.assemble`, as wl-xcon's
@@ -23,7 +23,7 @@ branch at `f9be72dd`); its training records are timed by `events.rigtiming`, as 
 
 - **Times are session seconds on the rig's clock**: each word's `at` in `xcon/words.jsonl` (the
   rig's anchored wall clock), less the first word's. `identity.session_datetime` is that first
-  word's instant, in UTC. wl-preproc has no reader of `words.jsonl`: its rows are
+  word's instant, in UTC. wl-xsavefile has no reader of `words.jsonl`: its rows are
   `{"at", "n", "process", "word"}`, read here in the file's order.
 - **An event's trial is the trial open where it sits in the stream**, from its `TRIAL_START` to its
   `TRIAL_END`, its number from the `TRIAL_NUMBER` payload, as `assemble` numbers trials: by the
@@ -47,8 +47,8 @@ from wl_xeval import session
 from wl_xeval.session import Identity, SessionView, split_settings
 from wl_xeval.table import Table
 
-#: wl-xpreproc's import name, written here and nowhere else.
-PREPROC = "wl_xpreproc"
+#: wl-xsavefile's import name, written here and nowhere else.
+PREPROC = "wl_xsavefile"
 
 #: Where wl-xcon keeps a session's record, and its strobed words there.
 XCON = "xcon"
@@ -63,7 +63,7 @@ TRIAL_COLUMNS = ("trial_id", "run_number", "block_id", "block_type", "start_s", 
                  "trial_kind", "stepped", "condition", "fluid_ml", "shaping", "eased", *session.ARRAY_COLUMNS)
 #: The training records' columns. `run_number` is the session's run the row names (wl-xcon's run
 #: index, read as each trial's is), -1 for none; a change's `kind` and `change` (the act it belongs
-#: to, None where not recorded) are read from its stored line by wl-preproc's `change_fields`, under
+#: to, None where not recorded) are read from its stored line by wl-xsavefile's `change_fields`, under
 #: the names its NWB file gives them (`nwb/rig_record.py` at `aa743b5`).
 CONTROL_COLUMNS = ("time_s", "timed_by", "kind", "run_index", "run_number", "trial_index", "event_code", "detail",
                    "by_kind")
@@ -72,19 +72,19 @@ CHANGE_COLUMNS = ("time_s", "sequence", "name", "was", "now", "run_index", "run_
 
 
 class ReaderUnpublished(RuntimeError):
-    """wl-preproc publishes no reader for what was asked of it yet."""
+    """wl-xsavefile publishes no reader for what was asked of it yet."""
 
 
 def _reader(module: str) -> ModuleType:
-    """One of wl-preproc's modules, by its name under the package."""
+    """One of wl-xsavefile's modules, by its name under the package."""
     return importlib.import_module(PREPROC + "." + module)
 
 
 def open_nwb(path: Path) -> SessionView:
-    """The canonical NWB file at `path`, through wl-preproc's published reader. None is published
+    """The canonical NWB file at `path`, through wl-xsavefile's published reader. None is published
     yet, so this refuses (ask P1)."""
-    raise ReaderUnpublished("wl-preproc publishes no NWB reader yet; asked as P1 in "
-                            "docs/pending-wl-preproc-amendments.md")
+    raise ReaderUnpublished("wl-xsavefile publishes no NWB reader yet; asked as P1 in "
+                            "docs/pending-wl-xsavefile-amendments.md")
 
 
 def _words(path: Path) -> tuple[list[tuple[float, int]], list[str]]:
@@ -150,7 +150,7 @@ def _stop(end_s: float | None, last_s: float) -> float:
 
 
 def _rig_array(stimuli, says_drawn: bool) -> dict[str, object]:
-    """A trial's array columns from its line's `stimuli` (wl-preproc's `Stimulus` entries): the one
+    """A trial's array columns from its line's `stimuli` (wl-xsavefile's `Stimulus` entries): the one
     `show` entry with objects of its own, read by `session.array_columns`."""
     arrays = [stimulus for stimulus in stimuli or () if stimulus.kind == "show" and stimulus.objects]
     if len(arrays) != 1:
@@ -172,12 +172,12 @@ def _missing(value: object) -> object:
 
 def nwb_array_columns(trial_ids, stimuli, objects) -> list[dict[str, object]]:
     """Each trial's array columns, in the order of `trial_ids`, from the canonical NWB's `stimuli`
-    and `stimulus_objects` rows as wl-preproc writes them (`nwb/stimuli.py` and the tables'
+    and `stimulus_objects` rows as wl-xsavefile writes them (`nwb/stimuli.py` and the tables'
     columns in `nwb/rig_record.py` at `aa743b5`): the one `show` entry of a trial with objects
     drawn once (`eye` ""), its `target` (-1 for none), each object's `polar_deg` and
     `eccentricity_deg` (NaN for none) and, where the session writes it, `drawn` (1, 0, -1 for not
     known). The NWB half of `read_rig_session`'s columns, which `open_nwb` reads with once
-    wl-preproc publishes its reader (ask P1); a test holds the two halves to one answer."""
+    wl-xsavefile publishes its reader (ask P1); a test holds the two halves to one answer."""
     rows = [dict(row) for row in objects]
     says_drawn = any("drawn" in row for row in rows)
     placed: dict[tuple[int, int], list[dict]] = {}
@@ -265,7 +265,7 @@ def read_rig_session(session_dir: Path, subject: str, *, identifier: str) -> Ses
     timing = rigtiming.time_records(records, rigtiming.code_times(decoded), rigtiming.run_instants(
         rig_runs.runs, {number: (start, end) for number, (start, end, _) in runs_measured.items()}))
     # wl-xcon appends each file at its first row (`wl_xcon/record.py`), so a file not written is
-    # none made, and wl-preproc's reader reads it as none: an empty table, never None.
+    # none made, and wl-xsavefile's reader reads it as none: an empty table, never None.
     controls = Table.from_rows(
         [{"time_s": time_s, "timed_by": timed_by, "kind": row.kind, "run_index": row.run_index,
           "run_number": rig_runs.run_numbers.get(row.run_index, -1), "trial_index": row.trial_index,

@@ -28,13 +28,13 @@ def _arguments(tmp_path: Path, *more: str) -> list[str]:
 
 def test_run_exits_3_while_no_reader_is_published(tmp_path, capsys):
     assert cli.main(_arguments(tmp_path)) == 3
-    assert "wl-preproc publishes no NWB reader yet" in capsys.readouterr().err
+    assert "wl-xsavefile publishes no NWB reader yet" in capsys.readouterr().err
     assert not (tmp_path / "reports").exists()
 
 
 @pytest.fixture
 def opened(monkeypatch, tmp_path):
-    """`open_nwb` as if wl-preproc published its reader: a synthetic file of two runs, read as a
+    """`open_nwb` as if wl-xsavefile published its reader: a synthetic file of two runs, read as a
     canonical NWB file, and the file's runs as each `for_task` call asked for them."""
     view = sim.synthetic_session([SimTrial("correct"), SimTrial("error", run=2), SimTrial("correct", run=3)])
     view = dataclasses.replace(view, identity=dataclasses.replace(view.identity, source="nwb"))
@@ -217,7 +217,7 @@ def test_rerun_with_a_task_passes_over_files_without_it(tmp_path, three, capsys)
 
 def test_rerun_exits_3_while_no_reader_is_published(tmp_path, capsys):
     assert cli.main(_rerun(tmp_path, ["a.nwb", "b.nwb"])) == 3
-    assert "wl-preproc publishes no NWB reader yet" in capsys.readouterr().err
+    assert "wl-xsavefile publishes no NWB reader yet" in capsys.readouterr().err
     assert not (tmp_path / "reports").exists()
 
 

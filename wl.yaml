@@ -1,5 +1,5 @@
 # wl-xeval, created 2026-12-06 on the PI's "Yes, create it". The per-task base
-# analyses: the analysis repository wl-preproc's design (§11.4) and wl.works'
+# analyses: the analysis repository wl-xsavefile's design (§11.4) and wl.works'
 # Plan 18 call `wl-bhveval`. That name stays an alias of wl-xtasks in the
 # registry, where it already resolves; this package is registered under its own.
 schema: 1
@@ -14,24 +14,24 @@ remote: https://github.com/westerberg-lab-be/wl-xeval.git
 
 summary: >-
   Each wl-xtasks task's base analyses, run on a session's canonical NWB file
-  once wl-preproc has written it: shared analysis blocks a task picks and
+  once wl-xsavefile has written it: shared analysis blocks a task picks and
   declares beside its own code, with the expectations its results should meet.
   It writes a report folder of numbers, figures, expectations met or not, and
   flags against the animal's recent sessions, for wl.works to show. Behavior
-  first; the neural blocks follow once wl-preproc publishes its ephys reader.
+  first; the neural blocks follow once wl-xsavefile publishes its ephys reader.
 
 status:
   phase: >-
     Build 1 done on its branch, unmerged: the behavior blocks are built and
-    run only on rig-record sessions until wl-xpreproc publishes its NWB
+    run only on rig-record sessions until wl-xsavefile publishes its NWB
     reader (P1); the neural blocks are gated. This block is kept short on
     purpose; where the build is lives in docs/CHECKPOINT.md.
   next: >-
     See docs/CHECKPOINT.md and docs/backlog.md; this file does not track them.
   describes: HEAD
 
-# Where the analyses run: beside wl-preproc on the server, after it writes the
-# canonical NWB. Where it is worked on: the lab's workstations, as wl-preproc.
+# Where the analyses run: beside wl-xsavefile on the server, after it writes the
+# canonical NWB. Where it is worked on: the lab's workstations, as wl-xsavefile.
 runs_on: [serv]
 builds_on: [dws, mws]
 
@@ -44,7 +44,7 @@ third_party:
   - name: numpy
     constraint: ">=1.26"
     why: >-
-      The arrays every block computes on, and what wl-preproc's readers hand
+      The arrays every block computes on, and what wl-xsavefile's readers hand
       back.
   - name: pydantic
     constraint: ">=2"
@@ -57,16 +57,15 @@ third_party:
       Each block's figures, drawn headless (Agg) to PNG in the lab's style.
 
 requires:
-  - name: wl-xpreproc
-    pinned_at: 6f39f2e4f46e6a9cbd8447ad3924d9afb9626d88
+  - name: wl-xsavefile
+    pinned_at: 8d26465b488ee5b92b21abc799f7d3a5f17ce042
     for: its readers of the rig record and the canonical NWB
     why: >-
       Its readers are imported in exactly one module (`wl_xeval/preproc.py`)
       and tested against the commit pinned here, which CI checks out; a
-      moving reference would let a change in wl-xpreproc turn this package's
-      results without anything here changing. Pinned at its main after the
-      rename from wl-preproc (2026-12-07), whose readers are the earlier
-      pin's (aa743b5) under the new name.
+      moving reference would let a change in wl-xsavefile turn this package's
+      results without anything here changing. Pinned at its main of
+      2026-12-24, after its rename from wl-xpreproc and with NWB layout 6.
   - name: wl-xtasks
     for: each task's analysis declaration; each report records the commit read
     why: >-
@@ -82,7 +81,7 @@ requires:
 consumes:
   - name: nwb-session
     why: >-
-      The canonical NWB file wl-preproc writes for a session is the only input
+      The canonical NWB file wl-xsavefile writes for a session is the only input
       analyzed in production.
 
 # Each `publishes` entry is added with the task that creates its file: wl-check fails an entry
@@ -149,10 +148,10 @@ publishes:
       --library (wl-xcon's library.bib), --runs, --task, and --commit and
       --xtasks-commit, which are recorded in the manifest. Its exit codes and
       the report tree it writes are the contract. Published so that a package
-      that runs the program without importing it, as wl-xpreproc's behaviour
+      that runs the program without importing it, as wl-xsavefile's behaviour
       job does, can declare that it depends on it (as `consumes`), and
       `wlo dependents wl-xeval` names it. A `requires` edge would close a
-      cycle, since this package already requires wl-xpreproc.
+      cycle, since this package already requires wl-xsavefile.
 
 learnings:
   - at: docs/pitfalls.md

@@ -33,7 +33,7 @@ wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and c
   wl-xcon's `docs/references/decisions.md`, as wl-xtasks' decisions do. One that rests on the PI's
   word, an institutional rule or an engineering default says so there instead.
 - **Read the neighboring repository's source before specifying against it.** Not its README, not
-  its manifest. wl-preproc's readers, wl-xtasks' tasks and wl.works' readers are what this package
+  its manifest. wl-xsavefile's readers, wl-xtasks' tasks and wl.works' readers are what this package
   is written against.
 - **Registry over README for lifecycle.** A package's stage is what `wl-orchestrator/registry/`
   says.
@@ -46,16 +46,16 @@ wl-xcon's (its `CLAUDE.md`), as they apply to a package that reads records and c
   page: where the build is, what is next, what is open with the PI. A lesson that would cost the
   next session something to rediscover goes in `docs/pitfalls.md` or the document it concerns.
 - **A safety component ships with its consumer, or its absence raises.** A missing link never does
-  nothing: `open_nwb` raises until wl-preproc publishes its reader, and a block registered before
+  nothing: `open_nwb` raises until wl-xsavefile publishes its reader, and a block registered before
   its data exists raises `Skip` with the reason, never empty numbers. **Test the path, not the
   piece.**
 - **A "not yet" comment is a dated claim about the rest of the lab.** Name what it waits for, so the
   next reader can grep it instead of believing it.
-- **wl-xpreproc (wl-preproc until 2026-12-06) is imported in exactly one module,
-  `wl_xeval/preproc.py`**, whose constant `PREPROC = "wl_xpreproc"` is the one place the package
-  name is written; the old name, `wl_preproc`, an alias wl-xpreproc keeps for now, is written
-  nowhere. A test holds every other module to it, with the parser.
-- **Read, never recompute, what wl-preproc computes**: saccades from its offline detections, eye
+- **wl-xsavefile (wl-xpreproc until 2026-12-24) is imported in exactly one module,
+  `wl_xeval/preproc.py`**, whose constant `PREPROC = "wl_xsavefile"` is the one place the package
+  name is written; its old names, `wl_xpreproc` and `wl_preproc`, aliases it keeps for now, are
+  written nowhere in the package. A test holds every other module to it, with the parser.
+- **Read, never recompute, what wl-xsavefile computes**: saccades from its offline detections, eye
   quality from its tables, unit metrics from its metrics.
 - **No welfare-critical code.** wl-xeval reads records and writes only under its reports root. It
   never touches reward, session duration, fluid or stimulation; a change that would make it command

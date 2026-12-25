@@ -270,7 +270,7 @@
             "default": [
               "microsaccade"
             ],
-            "description": "The detection labels counted as microsaccades: wl-preproc's own label for them, read from its detections, never recomputed [@engbert2003microsaccades; @hafed2009neural]. The builder's default, not a decision of the PI's.",
+            "description": "The detection labels counted as microsaccades: wl-xsavefile's own label for them, read from its detections, never recomputed [@engbert2003microsaccades; @hafed2009neural]. The builder's default, not a decision of the PI's.",
             "items": {
               "type": "string"
             },
@@ -644,7 +644,7 @@
         },
         "n_parameter_changes": {
           "count": null,
-          "description": "A person's acts on a setting in the task's runs, as wl-preproc counts them: one an act, a revert's rows one.",
+          "description": "A person's acts on a setting in the task's runs, as wl-xsavefile counts them: one an act, a revert's rows one.",
           "flaggable": true,
           "unit": "acts"
         },
@@ -858,7 +858,7 @@
           },
           "full_value": {
             "default": "full",
-            "description": "The training switch's value (wl-preproc's `shaping`: on, frozen or full) on the full task.",
+            "description": "The training switch's value (wl-xsavefile's `shaping`: on, frozen or full) on the full task.",
             "title": "Full Value",
             "type": "string"
           },

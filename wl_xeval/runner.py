@@ -31,11 +31,11 @@ The animal's past is read once a task, by `past.read_past` unless the caller pas
 
 **`past_from` (`wlxe run --past-from DIR`) reads the past from another tree** than the one written:
 history reads the live tree DIR, and the report is written under `reports_root`, a side
-tree. wl-xpreproc runs one for a request covering only some of a task's runs, which by the PI's
+tree. wl-xsavefile runs one for a request covering only some of a task's runs, which by the PI's
 ruling never enters history or flags (its P3 design, 2026-12-07, §5.3). So:
 - **Nothing is written into DIR, and no lock is taken there.** The past is read as every run reads
   it, without the identifier's lock (folders are replaced by renames); the lock is taken in the side
-  tree alone, while writing. wl-xpreproc's own taking of the lock after `wlxe` exits cannot wait on
+  tree alone, while writing. wl-xsavefile's own taking of the lock after `wlxe` exits cannot wait on
   this run.
 - DIR must be a folder that exists, and neither it nor `reports_root` may hold the other, so the side
   report can never land in the live tree.
@@ -90,7 +90,7 @@ NEED_REASONS: Mapping[str, str] = {
     "events": "no strobed events in this task's trials",
     "eye_events": "no eye data in this file",
     "pupil": "no pupil data in this file",
-    "units": "no units in this file (the neural blocks wait on wl-preproc's ephys and reader; phase 2)",
+    "units": "no units in this file (the neural blocks wait on wl-xsavefile's ephys and reader; phase 2)",
     "rf": "no receptive-field map in this file (phase 2)",
 }
 

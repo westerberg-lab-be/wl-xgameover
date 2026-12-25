@@ -1,4 +1,4 @@
-"""The block `reaction_times`: each answered trial's reaction time from wl-preproc's offline
+"""The block `reaction_times`: each answered trial's reaction time from wl-xsavefile's offline
 saccade detection, beside the time the rig scored, and where the two disagree.
 
 **Offline for everything** (the spec's call 1, the PI's rule): a trial's reaction time is the
@@ -11,7 +11,7 @@ trace, the block skips and names those the file has.
 **A reaction time that cannot be measured is counted, never dropped** (the plan's Review Focus 4).
 Each considered trial (one that ended in `outcomes`) is a row of `per_trial`, and one without a
 reaction time says why in `missing`: `"no_go"` (the go's code is not in the trial), `"eye_lost"`
-(the go falls in a stretch wl-preproc's validity mask marked, a blink, an invalid or a lost one, on
+(the go falls in a stretch wl-xsavefile's validity mask marked, a blink, an invalid or a lost one, on
 an eye the trace reads, so where the eye was at the go is not known) or `"no_saccade"` (nothing
 in the window). `share_missing` is their share of the considered trials.
 
@@ -65,7 +65,7 @@ DISAGREEMENTS = ("none", "timing", "offline_only", "rig_only", "neither")
 DISAGREE = ("timing", "offline_only", "rig_only")
 #: Why a considered trial has no offline reaction time.
 MISSING = ("no_go", "eye_lost", "no_saccade")
-#: The labels of wl-preproc's validity mask (`nwb/eye.py`, `eye_validity_<eye>`, at `aa743b5`):
+#: The labels of wl-xsavefile's validity mask (`nwb/eye.py`, `eye_validity_<eye>`, at `aa743b5`):
 #: a stretch under any of them leaves where the eye was not known.
 UNSEEN = ("blink", "invalid", "lost")
 #: The eyes each trace reads; a trace not named here (the both-eyes `conjunction`) reads both.

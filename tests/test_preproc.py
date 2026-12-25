@@ -1,4 +1,4 @@
-"""The single import point: wl-preproc is named in one module, and what it reads lands in the model."""
+"""The single import point: wl-xsavefile is named in one module, and what it reads lands in the model."""
 
 from __future__ import annotations
 
@@ -46,14 +46,14 @@ def _starts_with_preproc(node: ast.AST) -> bool:
     return isinstance(node, ast.Name) and node.id == "PREPROC"
 
 
-#: wl-xpreproc's import name, and the old one its alias keeps for one release (wl-xpreproc's
-#: `wl_preproc/__init__.py`, at the pin): neither is written outside `preproc.py`, and the old one
-#: nowhere.
-NAMES = ("wl_xpreproc", "wl_preproc")
+#: wl-xsavefile's old import names, aliases it keeps for now (its `wl_xpreproc/__init__.py`, at the
+#: pin): written nowhere in the package. Its name is written in `preproc.py` alone.
+OLD_NAMES = ("wl_xpreproc", "wl_preproc")
+NAMES = ("wl_xsavefile", *OLD_NAMES)
 
 
-def test_only_preproc_imports_wl_xpreproc():
-    assert preproc.PREPROC == "wl_xpreproc"
+def test_only_preproc_imports_wl_xsavefile():
+    assert preproc.PREPROC == "wl_xsavefile"
     modules = sorted((ROOT / "wl_xeval").glob("*.py"))
     assert ROOT / "wl_xeval" / "preproc.py" in modules
     for path in modules:
@@ -62,22 +62,22 @@ def test_only_preproc_imports_wl_xpreproc():
         named = [name for name in _imports_of(tree) if name.split(".")[0] in NAMES]
         calls = _import_module_calls(tree)
         if path.name == "preproc.py":
-            assert calls, "preproc.py imports wl-xpreproc's readers through importlib.import_module"
+            assert calls, "preproc.py imports wl-xsavefile's readers through importlib.import_module"
             assert all(call.args and _starts_with_preproc(call.args[0]) for call in calls), \
                 "every import_module in preproc.py names PREPROC + ..."
-            assert source.count('"wl_xpreproc"') == 1, "PREPROC is the one place the name is written"
-            assert "wl_preproc" not in source, "preproc.py writes the old name, the alias's"
+            assert source.count('"wl_xsavefile"') == 1, "PREPROC is the one place the name is written"
+            assert all(name not in source for name in OLD_NAMES), "preproc.py writes an old name, an alias's"
         else:
             assert named == [], f"{path.name} imports {named}"
             assert calls == [], f"{path.name} calls import_module"
-            assert all(name not in source for name in NAMES), f"{path.name} writes wl-xpreproc's import name"
+            assert all(name not in source for name in NAMES), f"{path.name} writes wl-xsavefile's import name"
 
 
 def test_open_nwb_refuses_until_a_reader_is_published(tmp_path):
     with pytest.raises(preproc.ReaderUnpublished) as raised:
         preproc.open_nwb(tmp_path / "x.nwb")
     assert "P1" in str(raised.value)
-    assert "docs/pending-wl-preproc-amendments.md" in str(raised.value)
+    assert "docs/pending-wl-xsavefile-amendments.md" in str(raised.value)
     assert isinstance(raised.value, RuntimeError)
 
 
@@ -162,7 +162,7 @@ def test_the_training_records_name_their_run_and_each_change_its_kind_and_act(pr
 
 def test_a_record_with_no_change_log_has_none_made(preproc_root, tmp_path):
     """wl-xcon appends `parameter_changes.jsonl` at its first row, so a session without the file
-    made no change: an empty table, as wl-preproc reads it, never None (which says a source carries
+    made no change: an empty table, as wl-xsavefile reads it, never None (which says a source carries
     no record)."""
     view = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="reference-mac")
     assert view.parameter_changes is not None and len(view.parameter_changes) == 0
@@ -189,7 +189,7 @@ def test_a_record_outside_every_run_names_none(preproc_root, tmp_path):
     assert [row["run_number"] for row in view.controls.rows()] == [1, -1, -1]
     assert view.parameter_changes.rows()[-1]["run_number"] == -1
     assert view.parameter_changes.rows()[-1]["kind"] == "teleport"
-    # What wl-preproc could not read of a change's line is in the view's notes.
+    # What wl-xsavefile could not read of a change's line is in the view's notes.
     assert any("'teleport'" in note and "not counted as a person's act" in note for note in view.notes)
 
 
@@ -226,11 +226,11 @@ POPOUT = FIXTURES / "popout-standard" / "sessions" / "2027-01-14_01"
 
 
 def _nwb_rows(session_dir: Path, subject: str) -> list[dict]:
-    """The four columns as the NWB path gives them: wl-preproc's own `stimuli` and
+    """The four columns as the NWB path gives them: wl-xsavefile's own `stimuli` and
     `stimulus_objects` rows, built by its NWB writer's `stimulus_rows` from the same record, read
     by `preproc.nwb_array_columns`."""
-    from wl_xpreproc.events.rigtrials import read_rig_trials
-    from wl_xpreproc.nwb.stimuli import stimulus_rows
+    from wl_xsavefile.events.rigtrials import read_rig_trials
+    from wl_xsavefile.nwb.stimuli import stimulus_rows
 
     matched = {trial.number: trial for trial in read_rig_trials(session_dir, subject).trials}
     entries, objects, _ = stimulus_rows([{"trial_id": number} for number in matched], matched)

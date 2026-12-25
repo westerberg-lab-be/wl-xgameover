@@ -8,7 +8,7 @@ ignored), then held to `check`. `load` raises `DeclarationError` with one line p
 starting with the field it is about, and every problem is reported at once.
 
 **When a block runs** (wl-xonline's ask XE1). `BlockUse.when` is `"offline"` (the default: after
-wl-preproc, by wl-xeval's runner), `"online"` (live, by wl-xonline, during the session) or `"both"`.
+wl-xsavefile, by wl-xeval's runner), `"online"` (live, by wl-xonline, during the session) or `"both"`.
 A live line carries the trial's record and nothing else, so a block run `online` or `both` may need
 `"trials"` only; `check` refuses one that needs more. `when` is content, so it moves the version.
 
@@ -55,14 +55,14 @@ __all__ = ["DECLARATION_FILE", "FORMAT", "NAME_RULE", "NAME_MIN", "NAME_MAX", "W
 DECLARATION_FILE = "analysis.toml"
 #: The format this module reads.
 FORMAT = 1
-#: When a block may run: live during the session, after wl-preproc, or both.
+#: When a block may run: live during the session, after wl-xsavefile, or both.
 WHEN = ("online", "offline", "both")
 #: What a live source carries (XE1): the trial's record line, and nothing else yet.
 LIVE_NEEDS = frozenset({"trials"})
 #: A block needing any of these gives neural metrics, which the PI's rule (2026-12-06) compares only
-#: with the same animal in the same brain area, per insertion (wl-preproc's P5 answer, its `d0c19d1`).
+#: with the same animal in the same brain area, per insertion (wl-xsavefile's P5 answer, its `d0c19d1`).
 #: The past reports carry no area until the neural blocks exist (the plan's phase 2, Task N1, waiting
-#: on wl-preproc's P4), so `check` refuses watching such a metric: the refusal is the task's alone.
+#: on wl-xsavefile's P4), so `check` refuses watching such a metric: the refusal is the task's alone.
 NEURAL_NEEDS = frozenset({"units", "rf"})
 
 _RULE_WORDS = f"lowercase words joined by single underscores, {NAME_MIN} to {NAME_MAX} characters"

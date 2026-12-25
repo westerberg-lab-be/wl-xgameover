@@ -24,11 +24,11 @@ group is `flags.py`'s to refuse until the past carries area.
   `<name>.old-<pid>` beside a folder for a moment, and the identifier's lock is
   `.<identifier>.lock`, a file. Only `<identifier>/` folders and their `<task>/` are read.
 - **A side report is never read as past**, with a note (`ReportManifest.side`: one written by
-  `wlxe run --past-from DIR`, apart from the live tree DIR; wl-xpreproc writes one for a request
+  `wlxe run --past-from DIR`, apart from the live tree DIR; wl-xsavefile writes one for a request
   covering only some of a task's runs, which by the PI's ruling never enters history or flags). A
   side tree is a tree of its own, so a live tree holds none; the note says one was found.
 - **Nothing is written, and no lock taken**, in the tree read: it may be another run's `--past-from`
-  live tree, which wl-xpreproc locks while it copies.
+  live tree, which wl-xsavefile locks while it copies.
 - **A report that cannot be read is left out, with a note** (`Past.notes`), never failing the run:
   an old report does not stop a new one. A block's `numbers.json` that cannot be read leaves that
   block's numbers out alone.

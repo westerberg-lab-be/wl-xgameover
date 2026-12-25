@@ -1,16 +1,16 @@
 """The block `eye_dynamics`: microsaccades and the pupil in a task's declared epochs, by trial
-type, read from wl-preproc's offline detections, pupil series and validity mask.
+type, read from wl-xsavefile's offline detections, pupil series and validity mask.
 
-**Microsaccades are wl-preproc's detections, labeled by its detectors, never recomputed here**
+**Microsaccades are wl-xsavefile's detections, labeled by its detectors, never recomputed here**
 [@engbert2003microsaccades; @hafed2009neural]. This block only counts them in declared epochs: a
-detection by `detector` on `trace` whose label is one of `micro_labels` (wl-preproc's
+detection by `detector` on `trace` whose label is one of `micro_labels` (wl-xsavefile's
 `"microsaccade"`, `eye/detect/labels.py`) counts in an epoch when it starts inside it. With no
 detections from the declared detector on the declared trace, the block skips and names those the
 file has, as `reaction_times` does.
 
 **An epoch** is a window from `start_s` to `stop_s` around each trial's first `align_code` in the
 trial, start included and stop not, so two epochs end to end share no moment. A trial is
-measured in an epoch when it has the code and the eye was seen throughout: a stretch wl-preproc's
+measured in an epoch when it has the code and the eye was seen throughout: a stretch wl-xsavefile's
 validity mask marked (`reaction_times.UNSEEN`: a blink, an invalid or a lost one) overlapping the
 epoch on an eye the trace reads would hide microsaccades in it. A trial not measured is left out
 and counted, by why (`no_code`, `eye_lost`), never dropped silently (the plan's Review Focus 4).
@@ -36,7 +36,7 @@ or touching one on the other is one blink.
 
 **What the defaults rest on** (each a setting a declaration may change): `detector` and `trace`
 as `reaction_times` has them (Engbert-Kliegl, which wl-xcon's online detection mirrors, its
-decision EYE-19, the PI's); `micro_labels`, wl-preproc's label; `by`, `pupil_baseline` and
+decision EYE-19, the PI's); `micro_labels`, wl-xsavefile's label; `by`, `pupil_baseline` and
 `pupil_eye`, the builder's. The time course's bins (`COURSE_BIN_S`) and the figures' 95% interval
 (`CI_Z`, the normal approximation) are engineering defaults, not measurements; showing a 95% interval,
 and the band's fill, are the lab's style (wl-style's BRAND.md section 4).
@@ -136,7 +136,7 @@ class EyeDynamics:
         trace: str = Field(default="conjunction", description=_builders(
             "The trace the detector ran on: left, right or conjunction (both eyes together)."))
         micro_labels: tuple[str, ...] = Field(default=("microsaccade",), min_length=1, description=_builders(
-            "The detection labels counted as microsaccades: wl-preproc's own label for them, read from its "
+            "The detection labels counted as microsaccades: wl-xsavefile's own label for them, read from its "
             "detections, never recomputed [@engbert2003microsaccades; @hafed2009neural]."))
         by: tuple[str, ...] = Field(default=("trial_kind", "outcome"), description=_builders(
             "The keys the groups are made by, each a trial column or a task setting by its own name; none, and "

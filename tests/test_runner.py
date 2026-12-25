@@ -817,7 +817,7 @@ def test_a_side_and_a_live_report_are_never_merged(tmp_path):
 
 
 def test_this_runs_rows_carry_the_manifests_created_at_as_the_same_text(tmp_path):
-    """wl-xpreproc counts as its run's only the manifest rows whose `run_at` equals the manifest's
+    """wl-xsavefile counts as its run's only the manifest rows whose `run_at` equals the manifest's
     `created_at` (its f1f5a62, told to us 2026-12-08): both are stamped from one datetime and must
     serialise to the same text, microseconds and offset included, while an older row keeps its own."""
     view = _two_tasks()

@@ -3,7 +3,7 @@ its trials commanded, the trials and rewards over time, and what the people at t
 acts on a setting, their pauses).
 
 The sessions are synthetic (`sim.SimTrial`, with the runs, controls and changes a test writes in)
-and wl-xcon's fixture sessions, read through wl-preproc's readers. Each figure the block draws is
+and wl-xcon's fixture sessions, read through wl-xsavefile's readers. Each figure the block draws is
 held to `figures.polish_problems` and shows no underscore.
 """
 
@@ -209,7 +209,7 @@ def test_counts_on_every_fuzzed_session(preproc_root):
     assert seen == {12, 26, 3}  # each session's act ids less its training switch
 
 
-def test_setting_kinds_are_wl_preprocs(preproc_root):
+def test_setting_kinds_are_wl_xsavefiles(preproc_root):
     assert SETTING_KINDS == _rigrecords().SETTING_KINDS
     assert PAUSE == "pause"
 

@@ -23,7 +23,7 @@ register them, so the package's `__init__` imports this module first: whichever 
 imports, the names a block module needs are defined before it is read. Tests pass their own
 registry wherever one is taken (`catalogue`, `runner.run`, `declaration.check`).
 
-**Importing this module needs neither wl-preproc nor matplotlib** (wl-xonline's ask XE4): a figure
+**Importing this module needs neither wl-xsavefile nor matplotlib** (wl-xonline's ask XE4): a figure
 is typed `matplotlib.figure.Figure` for readers only.
 """
 

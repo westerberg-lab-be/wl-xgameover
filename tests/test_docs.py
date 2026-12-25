@@ -130,7 +130,7 @@ def test_every_citation_resolves(library_path):
 
 #: Each file of asks, and its asks' IDs in the plan's order.
 ASKS = {
-    "pending-wl-preproc-amendments.md": ["P1", "P2", "P3", "P4", "P5"],
+    "pending-wl-xsavefile-amendments.md": ["P1", "P2", "P3", "P4", "P5"],
     "pending-wl-works-amendments.md": ["W1", "W2", "W3", "W4", "W5", "W6"],
     "pending-wl-xtasks-amendments.md": ["X1", "X2"],
 }

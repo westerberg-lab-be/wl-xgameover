@@ -1,6 +1,6 @@
 """Measure the sizes the report tree's bounds are set from (`wl_xeval/report.py`'s `BOUNDS`).
 
-    .venv/bin/python tools/measure_report_sizes.py --preproc ../wl-preproc-worktrees/main-aa743b5 OUT.json
+    .venv/bin/python tools/measure_report_sizes.py --preproc ../wl-xsavefile OUT.json
 
 No block exists yet (T4), so each file is measured in the shape the plan gives the largest of its
 kind, filled from the fixture sessions where they have the values, and written by `report.dump`:
@@ -171,7 +171,7 @@ def measure_figure() -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--preproc", type=Path, required=True, help="a wl-preproc checkout at wl.yaml's pin")
+    parser.add_argument("--preproc", type=Path, required=True, help="a wl-xsavefile checkout at wl.yaml's pin")
     parser.add_argument("out", type=Path)
     args = parser.parse_args(argv)
     sessions = _sessions(args.preproc)

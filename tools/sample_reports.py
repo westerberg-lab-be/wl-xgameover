@@ -6,11 +6,11 @@
 `OUT` must be empty or absent. The committed samples are `docs/fixtures/reports/`, written by
 
     rm -rf docs/fixtures/reports
-    python tools/sample_reports.py docs/fixtures/reports --preproc ../wl-xpreproc \\
+    python tools/sample_reports.py docs/fixtures/reports --preproc ../wl-xsavefile \\
         --library ../wl-xcon/docs/references/library.bib
 
 with the stamps at their defaults; `tests/test_samples.py` writes them again and holds the two to
-each other. `--preproc` is a wl-xpreproc checkout at the pin `wl.yaml` names, whose readers read
+each other. `--preproc` is a wl-xsavefile checkout at the pin `wl.yaml` names, whose readers read
 the rig records; `--library` is wl-xcon's `library.bib`, which the declarations' citations are
 checked against (the samples do not change with it, only whether they can be written).
 
@@ -18,7 +18,7 @@ checked against (the samples do not change with it, only whether they can be wri
 the animal's past from the reports written before it):
 - the pop-out (`popout_search`) on two of wl-xcon's reference sessions, `reference-mac` and
   `popout-standard` (animal `REFERENCE`, neither the other's past: `RIG_SAMPLES`), each with
-  synthetic eye events (`sim.with_synthetic_eye`) and read through wl-xpreproc's readers as rig
+  synthetic eye events (`sim.with_synthetic_eye`) and read through wl-xsavefile's readers as rig
   records, so each manifest's `source` and its input say `rig_record`, and its `synthetic` says
   `eye`;
 - one of wl-xcon's fuzzed sessions (animal `A`) under a test declaration made to show each way a
@@ -286,7 +286,7 @@ class _Args:
 def _parse(argv: list[str] | None) -> _Args:
     parser = argparse.ArgumentParser(description="Write wl-xeval's sample report trees.")
     parser.add_argument("out", type=Path, help="an empty or absent folder")
-    parser.add_argument("--preproc", type=Path, required=True, help="a wl-xpreproc checkout at wl.yaml's pin")
+    parser.add_argument("--preproc", type=Path, required=True, help="a wl-xsavefile checkout at wl.yaml's pin")
     parser.add_argument("--library", type=Path, required=True, help="wl-xcon's docs/references/library.bib")
     parser.add_argument("--created-at", default=CREATED_AT, help=f"every report's stamp (default {CREATED_AT})")
     parser.add_argument("--commit", default=None, help="wl-xeval's commit, recorded (default none)")

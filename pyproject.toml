@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wl-xeval"
 version = "0.0.1"
-description = "Per-task base analyses, run after wl-preproc: behavior first, neural later"
+description = "Per-task base analyses, run after wl-xsavefile: behavior first, neural later"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
-    # The arrays every block computes on, and what wl-preproc's readers hand back.
+    # The arrays every block computes on, and what wl-xsavefile's readers hand back.
     "numpy>=1.26",
     # The session model, the declaration and the report, with the JSON Schemas exported from them.
     "pydantic>=2",
@@ -21,8 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "coverage>=7.10"]
-# What the tests need in order to import wl-preproc's own readers from its checkout -- not what
-# this package needs: wl-preproc's readers read YAML at import. wl-xcon's `contract` extra holds
+# What the tests need in order to import wl-xsavefile's own readers from its checkout -- not what
+# this package needs: wl-xsavefile's readers read YAML at import. wl-xcon's `contract` extra holds
 # the same, for the same reason. `tests/test_skeleton.py` reads `wl.yaml` with it too.
 test = ["pyyaml>=6"]
 

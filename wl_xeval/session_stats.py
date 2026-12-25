@@ -20,13 +20,13 @@ manual fluid and the total missing, with a note, never a total short by an unkno
 `n_rewarded` counts the trials that commanded any. A trial with no fluid recorded counts toward
 neither its sum nor `n_rewarded`, with a note.
 
-**A person's acts on a setting are counted as wl-preproc counts them** (its
+**A person's acts on a setting are counted as wl-xsavefile counts them** (its
 `events/rigrecords.py::acts` at `aa743b5`, the requester's decision of 2026-11-07, its design spec
 `2026-11-07-rig-record-fields-design.md` section 7): one an act id among the change rows of
 `SETTING_KINDS`, a row with no id (written before wl-xcon's engine build C3) an act of its own. So
 a revert's rows are one act, and a clear, a training switch, the rig's suggestion and a decline are
 none. **A pause is a `pause` control a person sent**, the rig's own (`by_kind` `system`) left out
-with a note, as wl-preproc's session listing counts `pauses` beside `system_pauses`
+with a note, as wl-xsavefile's session listing counts `pauses` beside `system_pauses`
 (`listing/entry.py`). Each counts the rows naming one of the task's runs; a row naming no run
 counts toward no task, and a note says how many. A view whose source carries no such record
 (`sim.py`'s sessions, a live stream) gives None, with a note, never 0; a rig record without the
@@ -61,11 +61,11 @@ if TYPE_CHECKING:
 
 __all__ = ["SessionStats", "SETTING_KINDS", "PAUSE", "SYSTEM", "REWARD", "acts"]
 
-#: The change kinds that are a person's act on a setting: wl-preproc's `rigrecords.SETTING_KINDS`
-#: at `aa743b5`, written out here because only `preproc.py` imports wl-preproc; a test holds the
+#: The change kinds that are a person's act on a setting: wl-xsavefile's `rigrecords.SETTING_KINDS`
+#: at `aa743b5`, written out here because only `preproc.py` imports wl-xsavefile; a test holds the
 #: two to one value.
 SETTING_KINDS = ("set", "hand_back", "range", "revert", "form")
-#: The control a pause is, and the sender that is the rig itself (wl-preproc's `nwb/rig_record.py`
+#: The control a pause is, and the sender that is the rig itself (wl-xsavefile's `nwb/rig_record.py`
 #: controls table: `kind`, `by_kind` box, member or system).
 PAUSE = "pause"
 SYSTEM = "system"
@@ -90,7 +90,7 @@ def _act_id(value: object) -> int | None:
 
 def acts(kinds: Sequence[object], changes: Sequence[object]) -> int:
     """A person's acts on a setting among change rows of `kinds` with act ids `changes`: one an id
-    among rows of `SETTING_KINDS`, each row with none an act of its own (wl-preproc's
+    among rows of `SETTING_KINDS`, each row with none an act of its own (wl-xsavefile's
     `rigrecords.acts`)."""
     ids, alone = set(), 0
     for kind, change in zip(kinds, changes, strict=True):
@@ -132,7 +132,7 @@ class SessionStats:
         "fluid_manual_ml": Metric("mL", "The sum of the manual rewards' `ml`, given from the console in the task's "
                                         "runs."),
         "trials_per_min": Metric("trials/min", "Trials over the run time, in minutes.", count="total_trials"),
-        "n_parameter_changes": Metric("acts", "A person's acts on a setting in the task's runs, as wl-preproc "
+        "n_parameter_changes": Metric("acts", "A person's acts on a setting in the task's runs, as wl-xsavefile "
                                               "counts them: one an act, a revert's rows one."),
         "n_pauses": Metric("pauses", "The pauses a person sent in the task's runs, the rig's own left out."),
     }

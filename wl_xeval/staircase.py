@@ -10,7 +10,7 @@ trials ran in, so a session that fell back still reached where it went. A block 
 **A staircase steps one task setting in a stage** (`variables`: the block type, and the setting by
 its own name, or its `setting_<name>` column's). Its path is the stage's stepped trials in trial
 order, each at the setting's value as the trial ran (`TaskSlice.setting`: its own column, else its
-condition's constant). A stepped trial is wl-preproc's `stepped == 1`: its outcome counted on its
+condition's constant). A stepped trial is wl-xsavefile's `stepped == 1`: its outcome counted on its
 block's staircase. A special trial, a value a person held, an outcome neither success nor failure,
 or a frozen trial (`stepped == 0`), and a trial whose block has no staircase or whose line does not
 say (`-1`), moved nothing; they are left out of the path, the rate and every staircase number.
@@ -47,7 +47,7 @@ block of its stage in trial order, as one path: in a training progression a stag
 to resumes where its staircase was (wl-xcon's TSK-57, amended 2026-11-08), so a move between
 visits is the staircase's own.
 
-**The full task** is any trial drawn with the training switch at `full_value` (wl-preproc's
+**The full task** is any trial drawn with the training switch at `full_value` (wl-xsavefile's
 `shaping`: on, frozen or full). `stage_change_from_last` is `stage_reached` less the one in the
 last earlier report that gave one, at this block's version.
 
@@ -262,7 +262,7 @@ class Staircase:
             "How many of the current stage's last answers at its hardest step the stage bar counts: the task's "
             "`move_up_window` (the pop-out's 50, the PI's \"last 50\")."))
         full_value: str = Field(default="full", description=(
-            "The training switch's value (wl-preproc's `shaping`: on, frozen or full) on the full task."))
+            "The training switch's value (wl-xsavefile's `shaping`: on, frozen or full) on the full task."))
 
     metrics = {
         "stage_reached": Metric("stage", "The index in `stages` of the furthest stage a trial ran in.",

@@ -1,4 +1,4 @@
-"""The `reaction_times` block: each answered trial's reaction time from wl-preproc's offline
+"""The `reaction_times` block: each answered trial's reaction time from wl-xsavefile's offline
 saccade detection, beside the rig's, and where the two disagree.
 
 The sessions are synthetic, with synthetic eye events whose truth is exact (`sim.EyeTruth`, every
@@ -590,12 +590,12 @@ def test_the_scatter_says_when_there_is_nothing_to_compare():
     assert said(_rts([0.2], rig=[0.2])) == []
 
 
-def test_the_block_imports_first_without_wl_xpreproc_or_matplotlib():
-    code = ("import sys\nsys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
+def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
+    code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"
             "import wl_xeval.reaction_times as b\nimport wl_xeval.blocks as r\n"
             "assert r.BLOCKS['reaction_times'] is b.ReactionTimes\n"
             "print(sorted(name for name, module in sys.modules.items()\n"
-            "             if module is not None and name.split('.')[0] in ('wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")
+            "             if module is not None and name.split('.')[0] in ('wl_xsavefile', 'wl_xpreproc', 'wl_preproc', 'matplotlib')))\n")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "[]"

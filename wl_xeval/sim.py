@@ -1,10 +1,10 @@
 """Synthetic sessions and synthetic eye events, with known ground truth, for tests and samples.
 
-**Why synthetic eye events exist** (ask P2 in `docs/pending-wl-preproc-amendments.md`): neither
+**Why synthetic eye events exist** (ask P2 in `docs/pending-wl-xsavefile-amendments.md`): neither
 wl-xcon's fuzzed sessions nor its reference sessions carry an eye tracker's recording, so they have
-no offline detections, and wl-xeval reads saccades from wl-preproc's detections, never recomputing
+no offline detections, and wl-xeval reads saccades from wl-xsavefile's detections, never recomputing
 them. `with_synthetic_eye` attaches detections and pupil series whose truth is known exactly, so
-the eye blocks can be tested to the sample. They are wl-xeval's labeled stand-in until wl-preproc
+the eye blocks can be tested to the sample. They are wl-xeval's labeled stand-in until wl-xsavefile
 publishes canonical test files with an eye recording: `identity.synthetic` names `"eye"`, and every
 report built on them says so.
 
@@ -28,8 +28,8 @@ import numpy as np
 from wl_xeval.session import ARRAY_COLUMNS, EyeView, Identity, SessionView, split_settings
 from wl_xeval.table import Table
 
-#: wl-preproc's `contracts.events.Marker` values, frozen there (its spec section 4.2), written out
-#: here because only `preproc.py` imports wl-preproc.
+#: wl-xsavefile's `contracts.events.Marker` values, frozen there (its spec section 4.2), written out
+#: here because only `preproc.py` imports wl-xsavefile.
 TRIAL_START = 32
 TRIAL_END = 33
 OUTCOME_CODES = {"correct": 34, "error": 35, "abort": 36, "fixation_break": 37, "no_response": 38}
@@ -56,7 +56,7 @@ class SimTrial:
     start and the rig's onset `rig_rt_s` after the go, its staircase step (-1 none, 0 or 1), the
     fluid commanded, its kind and its run; its array's columns (`session.ARRAY_COLUMNS`), each as
     given, None for a trial with no array; its condition; and the training switch as it was drawn
-    (`shaping`: on, frozen or full, as wl-preproc writes it; None when not recorded)."""
+    (`shaping`: on, frozen or full, as wl-xsavefile writes it; None when not recorded)."""
 
     outcome: str
     block_type: str = "Main"

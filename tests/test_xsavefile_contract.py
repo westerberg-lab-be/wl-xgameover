@@ -1,6 +1,6 @@
-"""What wl-xpreproc's behaviour job relies on from `wlxe`, pinned so that a change fails here loudly.
+"""What wl-xsavefile's behaviour job relies on from `wlxe`, pinned so that a change fails here loudly.
 
-The consumer is wl-xpreproc's P3, the behaviour job (accepted 2026-12-07; its design
+The consumer is wl-xsavefile's P3, the behaviour job (accepted 2026-12-07; its design
 `docs/superpowers/specs/2026-12-07-behaviour-job-design.md` on its branch `spec/behaviour-job`,
 §5.3 to §6 and §10). It runs, per canonical file,
 
@@ -10,10 +10,10 @@ The consumer is wl-xpreproc's P3, the behaviour job (accepted 2026-12-07; its de
 and reads: exit 3 as `ReaderUnpublished`; the commits and the library it passes; each file's bound,
 `x-max-bytes`, from the exported schemas; `manifest.json`'s per-task status rows; and the
 identifier's lock, which it takes again after `wlxe` exits to copy the tree. **Changing any of these
-is an ask of wl-xpreproc**, never a change made here alone: each test names P3 as its consumer.
+is an ask of wl-xsavefile**, never a change made here alone: each test names P3 as its consumer.
 
 Every run here goes through `cli.main`, the command they run, on a synthetic file read as if
-wl-xpreproc published its NWB reader (`preproc.open_nwb` patched), and the files are read as the
+wl-xsavefile published its NWB reader (`preproc.open_nwb` patched), and the files are read as the
 raw JSON they read, not through this package's models.
 """
 
@@ -34,7 +34,7 @@ from wl_xeval.table import Table
 
 SUBJECT = "sim"
 COMMIT, XTASKS_COMMIT = "c" * 40, "d" * 40
-#: The task statuses a manifest row can carry, as wl-xpreproc maps them (its design §5.4):
+#: The task statuses a manifest row can carry, as wl-xsavefile maps them (its design §5.4):
 #: `analyzed` is its `ok`, the other three its `not_analysed`, carrying the row's status and reason.
 STATUSES = {"analyzed", "no_declaration", "declaration_refused", "no_trials"}
 
@@ -46,7 +46,7 @@ def _clean_spies():
 
 @pytest.fixture
 def file(monkeypatch, tmp_path):
-    """A canonical file of four runs, each its own task, read as if wl-xpreproc published its reader,
+    """A canonical file of four runs, each its own task, read as if wl-xsavefile published its reader,
     with the test blocks registered. The view."""
     view = synthetic_session([SimTrial("correct"), SimTrial("error", run=2), SimTrial("correct", run=3),
                               SimTrial("correct", run=4)])
@@ -77,8 +77,8 @@ def _rows(folder: Path) -> dict[str, dict]:
     return {row["task"]: row for row in _manifest(folder)["tasks"]}
 
 
-# Consumer: wl-xpreproc's P3. Its job maps exit 3 to an error naming P1 ("wl-xeval cannot read this
-# file: wl-xpreproc publishes no NWB reader yet"), and any other non-zero exit to an error with
+# Consumer: wl-xsavefile's P3. Its job maps exit 3 to an error naming P1 ("wl-xeval cannot read this
+# file: wl-xsavefile publishes no NWB reader yet"), and any other non-zero exit to an error with
 # stderr's tail. So 3 means ReaderUnpublished and nothing else, and nothing is written with it.
 def test_exit_3_is_reader_unpublished_and_nothing_else(tmp_path, monkeypatch, capsys):
     def unpublished(path):
@@ -102,7 +102,7 @@ def test_exit_3_is_reader_unpublished_and_nothing_else(tmp_path, monkeypatch, ca
     assert cli.main(_argv(tmp_path, "--runs", "x")) == 2
 
 
-# Consumer: wl-xpreproc's P3. It passes the commits it fetched (§5.2), so a result says which code made
+# Consumer: wl-xsavefile's P3. It passes the commits it fetched (§5.2), so a result says which code made
 # it, and wl-xcon's library.bib, so a report's citation keys are checked; it reads them back from the
 # manifest it freezes.
 def test_commit_xtasks_commit_and_library_are_taken_and_recorded(tmp_path, file, library_path):
@@ -126,7 +126,7 @@ def test_commit_xtasks_commit_and_library_are_taken_and_recorded(tmp_path, file,
     assert (row["wl_xeval"]["commit"], row["wl_xtasks_commit"]) == (None, None)
 
 
-# Consumer: wl-xpreproc's P3. It refuses to copy a file over "the `x-max-bytes` of its schema in the
+# Consumer: wl-xsavefile's P3. It refuses to copy a file over "the `x-max-bytes` of its schema in the
 # wl-xeval commit that ran it" (§6), read from `wlxe schemas export`. Each bound is stated there, and
 # is the one the writer holds the file to.
 def test_the_exported_schemas_state_each_files_bound(tmp_path):
@@ -145,13 +145,13 @@ def test_the_exported_schemas_state_each_files_bound(tmp_path):
         name = f"sim_task/test_draw/a{kind}" if kind == ".png" else kind
         assert report.bound_problem(name, b"x" * bound) is None
         assert report.bound_problem(name, b"x" * (bound + 1)) is not None
-    # The committed schemas, which wl.works and wl-xpreproc build against, say the same.
+    # The committed schemas, which wl.works and wl-xsavefile build against, say the same.
     committed = Path(__file__).resolve().parents[1] / "docs" / "schemas"
     for name in ("report_manifest.json", "task_report.json", "block_numbers.json"):
         assert json.loads((committed / name).read_text(encoding="utf-8")) == schema(name), name
 
 
-# Consumer: wl-xpreproc's P3. On exit 0 it gives one result per task the job covers, read from the
+# Consumer: wl-xsavefile's P3. On exit 0 it gives one result per task the job covers, read from the
 # manifest row for it (§5.4): `ok` where wl-xeval wrote the task's folder, `not_analysed` where it
 # wrote none (no_declaration, declaration_refused, no_trials), carrying the row's status and reason.
 def test_each_task_has_a_status_row_and_only_an_analyzed_one_a_folder(tmp_path, file):
@@ -193,7 +193,7 @@ def _free(path: Path, mode: int = fcntl.LOCK_EX) -> bool:
         return True
 
 
-# Consumer: wl-xpreproc's P3. It copies a run's tree under wl-xeval's identifier lock (`report.locked`,
+# Consumer: wl-xsavefile's P3. It copies a run's tree under wl-xeval's identifier lock (`report.locked`,
 # an exclusive flock on `<subject>/.<identifier>.lock`), taken after `wlxe` has exited and released it
 # (§6), so no hand-run `wlxe` replaces the tree mid-copy. So: that file, exclusive while the tree is
 # written, released when the run ends, and a run waits for it while another holds it.
@@ -232,9 +232,9 @@ def test_the_identifier_lock(tmp_path, file, monkeypatch):
     assert results == [0] and manifest.is_file() and _free(lock)
 
 
-# Consumer: wl-xpreproc's P3. A request covering only some of a task's runs is written to a side tree
+# Consumer: wl-xsavefile's P3. A request covering only some of a task's runs is written to a side tree
 # (§5.3, the PI's ruling) with `--past-from` the live tree. The lock is taken in the side tree alone:
-# nothing is made in the live tree, and a run never waits on the live tree's lock, so wl-xpreproc
+# nothing is made in the live tree, and a run never waits on the live tree's lock, so wl-xsavefile
 # holding it cannot deadlock with a side run.
 def test_a_side_run_takes_the_lock_in_the_side_tree_alone(tmp_path, file):
     live = tmp_path / "reports"

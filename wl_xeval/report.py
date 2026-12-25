@@ -19,9 +19,9 @@ the tasks just run merged over the rows it held (`merge_manifest`), under a lock
 (`locked`), so two runs of two tasks of one file do not lose each other's row. Without `task`,
 `write_tree` replaces the identifier's whole folder the same way.
 
-**The identifier's lock is a contract with wl-xpreproc** (its P3, the behaviour job): an exclusive
+**The identifier's lock is a contract with wl-xsavefile** (its P3, the behaviour job): an exclusive
 `flock` on `<root>/<subject>/.<identifier>.lock`, held by a run only while it writes the tree and
-the manifest, and never held when `wlxe` exits, so wl-xpreproc takes it again after `wlxe` exits
+the manifest, and never held when `wlxe` exits, so wl-xsavefile takes it again after `wlxe` exits
 to copy the tree whole. A run takes it in its `--reports` tree alone, never in the `--past-from`
 tree it reads (a reader never takes it: a folder is replaced by renames, and `read_past` reads
 none half-written).
@@ -209,7 +209,7 @@ class ReportManifest(_Model):
     demo: bool
     side: bool = Field(False, description=(
         "A side report: written by `wlxe run --past-from DIR` apart from the live tree DIR, whose reports its history "
-        "reads. wl-xpreproc writes one for a request covering only some of a task's runs (the PI's ruling, "
+        "reads. wl-xsavefile writes one for a request covering only some of a task's runs (the PI's ruling, "
         "2026-12-07). A side report raises no flags (its task reports' flags are empty and their flag_notes say "
         "\"flags are not raised on a report covering only some runs\"), is never read as any session's past, and "
         "is never merged with a live report's manifest."))

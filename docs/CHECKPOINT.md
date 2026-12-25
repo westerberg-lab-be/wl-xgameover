@@ -16,7 +16,7 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
   `eye_dynamics` and `history`. The runner judges the expectations, flags the watched metrics
   against the animal's past, and writes `<subject>/<identifier>/` (`wl_xeval/report.py`; the
   schemas in `docs/schemas/`). **Only rig-record sessions can be read** (`preproc.read_rig_session`):
-  `open_nwb` raises `ReaderUnpublished` until wl-xpreproc publishes its NWB reader (P1).
+  `open_nwb` raises `ReaderUnpublished` until wl-xsavefile publishes its NWB reader (P1).
 - **The pop-out's declaration** is on wl-xtasks' `popout-analysis` branch, with the PI's answers of
   2026-12-06 (T13): its stage bar 75% of the last 50 answers, an abort counted wrong, a staircase
   settled by Levitt's estimate; and of 2026-12-07 (the final review's I1): answers scored as the
@@ -26,10 +26,10 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
 - **The sample trees for wl.works (T14)**: `docs/fixtures/reports/`, written by
   `tools/sample_reports.py` and held to it by `tests/test_samples.py` (the tool's docstring says how
   to regenerate them). Published in `wl.yaml` as `analysis-report-samples`.
-- **wl-preproc is now wl-xpreproc** (2026-12-07): the import `wl_xpreproc`, the checkout
-  `../wl-xpreproc`, the pin in `wl.yaml` and CI. The prose still says wl-preproc (XE-007).
+- **wl-xpreproc is now wl-xsavefile** (2026-12-24): the import `wl_xsavefile`, the checkout
+  `../wl-xsavefile`, the pin in `wl.yaml` and CI, and the prose; dated records keep their words.
 - **The rules a session needs** are in `CLAUDE.md` and `docs/pitfalls.md`: run the suite against a
-  checkout of wl-xpreproc's pin (P5); every figure is held to `figures.polish_problems`; the
+  checkout of wl-xsavefile's pin (P5); every figure is held to `figures.polish_problems`; the
   fixtures and the samples carry no home folder and no name (`tests/test_fixtures.py`,
   `tests/test_samples.py`).
 
@@ -44,9 +44,9 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
 
 ## Open with other repositories
 
-- **wl-xpreproc**: P1 (the NWB reader), P2 (test files) and P4 (phase 2) wait on it; P5 is
+- **wl-xsavefile**: P1 (the NWB reader), P2 (test files) and P4 (phase 2) wait on it; P5 is
   answered; P3 (the behaviour job) is accepted, and what it relies on is pinned by
-  `tests/test_xpreproc_contract.py` (`docs/pending-wl-preproc-amendments.md`). Their ask,
+  `tests/test_xsavefile_contract.py` (`docs/pending-wl-xsavefile-amendments.md`). Their ask,
   `wlxe run --past-from DIR` (a side report reading the live tree's past), is built on `build-1`.
   To tell them: it exists, `side` in the manifest, a side run's history marks it partial, and a
   side report raises no flags (the PI, 2026-12-07).

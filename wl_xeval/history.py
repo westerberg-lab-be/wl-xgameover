@@ -38,10 +38,10 @@ This session is always shown, a demo or not, and a note says when it is one.
 **A side report's history** (`wlxe run --past-from DIR`, `past.this_session.side`) is the live
 tree's past, read from DIR, then this session **marked partial**: `True` in the `series` table's
 `partial` column (every other row `False`), drawn as an open magenta ring, keyed "This session
-(partial)", and a note naming the runs it covers and those left out. wl-xpreproc writes a side
+(partial)", and a note naming the runs it covers and those left out. wl-xsavefile writes a side
 report for a request covering only some of a task's runs, which by the PI's ruling (2026-12-07)
 never enters history or flags: `read_past` never reads a side report, so no later history shows it,
-and the note says so. (The builder's call, asked for by wl-xpreproc's P3: what such a history
+and the note says so. (The builder's call, asked for by wl-xsavefile's P3: what such a history
 shows.)
 
 **What a history reads is not listed among the manifest's inputs**: every earlier report would be,

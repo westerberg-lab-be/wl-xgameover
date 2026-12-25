@@ -1,7 +1,7 @@
 """The session model: one file's data, whatever its source, and one task's slice of it.
 
 `SessionView` is wl-xeval's own plain-data model of a file (the plan's "The session model"). The
-column names are wl-preproc's own, from `nwb/intervals.py`, `nwb/trial_record.py`,
+column names are wl-xsavefile's own, from `nwb/intervals.py`, `nwb/trial_record.py`,
 `nwb/run_record.py` and `nwb/eye_events.py` at `aa743b5`; `preproc.py` maps its readers' names
 onto them. Plain frozen dataclasses over `Table`s, not pydantic models: the model holds numpy
 arrays, and nothing here is exported as a schema (the report's models are, in `report.py`).
@@ -41,7 +41,7 @@ def is_name(text: object) -> bool:
     return isinstance(text, str) and NAME_MIN <= len(text) <= NAME_MAX and NAME_RULE.fullmatch(text) is not None
 
 #: Where a view came from: a canonical NWB file (production), a rig record read through
-#: wl-preproc's readers (tests and sample reports), `sim.py`, or wl-xonline's live stream of the
+#: wl-xsavefile's readers (tests and sample reports), `sim.py`, or wl-xonline's live stream of the
 #: rig's trial lines (its ask XE4). A live view cannot know `session_datetime` (when its lines
 #: carry no date), `rig`, `montage_id`, `activation_id` or `supersedes_activation_id`; each is
 #: None there, and `report.ReportManifest` accepts None for each.
@@ -72,7 +72,7 @@ class Identity:
 #:   live row and an offline row join on it;
 #: - `target_place`: the index, among the array's places, of the one the trial declares the target;
 #: - `target_direction_deg` and `target_eccentricity_deg`: that place's true polar angle and
-#:   eccentricity, as the record writes them (wl-xcon's `direction`, wl-preproc's `polar`);
+#:   eccentricity, as the record writes them (wl-xcon's `direction`, wl-xsavefile's `polar`);
 #: - `set_size`: the objects the array drew. **A place left empty (`drawn` false, a `Blank`) is not
 #:   counted**; a task whose set size is a setting also has `setting_set_size`, which may count both.
 #: A trial with no array, or more than one (which names no one target), has all four null; a catch

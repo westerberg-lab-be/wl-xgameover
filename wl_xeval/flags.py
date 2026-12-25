@@ -17,8 +17,8 @@ z's usual constant, not a claim that a metric is normal.
 **The comparison group** (spec, call 7; the PI, 2026-12-06): a behavior metric is compared with the
 same animal's sessions on the same task, whatever the probe (`past.read_past` reads exactly those).
 A neural metric is compared with the same animal in the same brain area, which is per insertion
-(wl-preproc's answer to P5, its `d0c19d1`). The past reports carry no area until the neural blocks
-exist (the plan's phase 2, Task N1, waiting on wl-preproc's P4), so `declaration.check` refuses a
+(wl-xsavefile's answer to P5, its `d0c19d1`). The past reports carry no area until the neural blocks
+exist (the plan's phase 2, Task N1, waiting on wl-xsavefile's P4), so `declaration.check` refuses a
 declaration watching a metric of a block that needs `NEURAL_NEEDS`: that task alone is
 `declaration_refused`, and nothing is compared across areas.
 """

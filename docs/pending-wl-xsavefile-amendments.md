@@ -1,4 +1,7 @@
-# Asks of wl-preproc
+# Asks of wl-xsavefile
+
+wl-xsavefile was wl-preproc until 2026-12-06 and wl-xpreproc until 2026-12-24. Each ask below keeps the names of its
+date; its status line says where it stands now.
 
 wl-xeval's asks of wl-preproc, written here in the requesting repository for wl-preproc to accept, amend or refuse,
 following the lab's `pending-wl-*-amendments.md` convention. They come from wl-xeval's design
@@ -85,7 +88,7 @@ offline detections. wl-xeval attaches synthetic detections and pupil traces with
 `docs/superpowers/specs/2026-12-07-behaviour-job-design.md` on its branch `spec/behaviour-job`,
 `998507a`). What it relies on from `wlxe` (exit 3 for `ReaderUnpublished`; `--commit`,
 `--xtasks-commit` and `--library`; `x-max-bytes` in the exported schemas; `manifest.json`'s per-task
-status rows; the identifier's lock) is pinned by `tests/test_xpreproc_contract.py`: changing any
+status rows; the identifier's lock) is pinned by `tests/test_xsavefile_contract.py`: changing any
 of it is an ask of them. Their ask of us, whether a side tree's report can read the live tree's
 past, is answered by `wlxe run --past-from DIR` (`wl_xeval/runner.py`'s docstring): history reads
 DIR, the report is written under `--reports` and says `side: true`, nothing is written or locked in
