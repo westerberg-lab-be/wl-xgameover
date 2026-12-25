@@ -5,10 +5,9 @@
 schema: 1
 slug: wl-xgameover
 class: pipeline
-# `scaffolded` as wl-orchestrator's registry says, which a package's stage follows: `main` still
-# holds the skeleton alone. It moves to `active`, here and in the registry together, when build 1
-# merges (XE-015).
-lifecycle: scaffolded
+# `active` since build 1 (2026-12-25). A package's stage is what wl-orchestrator's registry says,
+# so the registry must follow, with the new slug and remote (XE-015).
+lifecycle: active
 visibility: public
 remote: https://github.com/westerberg-lab-be/wl-xgameover.git
 
@@ -22,7 +21,7 @@ summary: >-
 
 status:
   phase: >-
-    Build 1 done on its branch, unmerged: the behavior blocks run on
+    Build 1 done: the behavior blocks run on
     wl-xsavefile's canonical NWB files (its layouts 1 to 6) and on rig-record
     sessions; the neural blocks are gated. This block is kept short on
     purpose; where the build is lives in docs/CHECKPOINT.md.

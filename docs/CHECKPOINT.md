@@ -2,10 +2,11 @@
 
 Rewritten in place at the end of every session; what moved is in `git log`.
 
-## Where the build is (2026-12-07)
+## Where the build is (2026-12-25)
 
-**Build 1 is done on the branch `build-1`, unmerged: T0 to T14 of the plan, with wl-xonline's XE1
-to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as `wl-xgameover`).
+**Build 1 is done and ready to merge: T0 to T14 of the plan, with wl-xonline's XE1 to XE6.** The
+package was wl-xeval until 2026-12-25: `wl_xgameover`, `wlxgo` and `WLXGO_` are the names now, the
+dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
 
 - **The design** (the PI's, 2026-12-06): `docs/superpowers/specs/2026-12-06-base-analyses-design.md`.
   **The plan**: `docs/superpowers/plans/2026-12-06-wl-xeval.md`; each task's section says what it
@@ -15,50 +16,43 @@ to XE6.** `main` holds T0 alone (the skeleton, registered in wl-orchestrator as 
   `behavior_summary`, `outcome_grid`, `reaction_times`, `staircase`, `session_stats`,
   `eye_dynamics` and `history`. The runner judges the expectations, flags the watched metrics
   against the animal's past, and writes `<subject>/<identifier>/` (`wl_xgameover/report.py`; the
-  schemas in `docs/schemas/`). It reads wl-xsavefile's canonical NWB files
-  (`preproc.open_nwb`, layouts 1 to 6) and, for tests and samples, rig records
-  (`preproc.read_rig_session`); a file the reader refuses is exit 5.
-- **The pop-out's declaration** is on wl-xtasks' `main`, with the PI's answers of
-  2026-12-06 (T13): its stage bar 75% of the last 50 answers, an abort counted wrong, a staircase
-  settled by Levitt's estimate; and of 2026-12-07 (the final review's I1): answers scored as the
-  rig's bar scores them (no response wrong; a catch-trial break a failure, on the rig too since
-  2026-12-25), the stage bar the current stage's answers at its hardest step alone
-  (`staircase.percent_correct_stage_bar`).
-- **The sample trees for wl.works (T14)**: `docs/fixtures/reports/`, written by
-  `tools/sample_reports.py` and held to it by `tests/test_samples.py` (the tool's docstring says how
-  to regenerate them). Published in `wl.yaml` as `analysis-report-samples`.
-- **wl-xpreproc is now wl-xsavefile** (2026-12-24): the import `wl_xsavefile`, the checkout
-  `../wl-xsavefile`, the pin in `wl.yaml` and CI, and the prose; dated records keep their words.
+  schemas in `docs/schemas/`).
+- **What it reads**: wl-xsavefile's canonical NWB files, layouts 1 to 6, through that package's own
+  reader (`preproc.open_nwb`), tested on each of its frozen files (`tests/test_nwb_files.py`). A file
+  the reader refuses is exit 5 and one line on stderr, which wl-xsavefile matches word for word. Rig
+  records (`preproc.read_rig_session`) are for tests and samples. Interlude trials are held apart
+  from a task's own, and their fluid is counted in the session's total.
+- **The pop-out's declaration** is on wl-xtasks' `main`; answers are scored as the rig's bar scores
+  them on every outcome, which a test holds to wl-xcon's own code.
+- **The sample trees for wl.works**: `docs/fixtures/reports/`, written by `tools/sample_reports.py`
+  and held to it by `tests/test_samples.py`. Published in `wl.yaml` as `analysis-report-samples`.
 - **The rules a session needs** are in `CLAUDE.md` and `docs/pitfalls.md`: run the suite against a
-  checkout of wl-xsavefile's pin (P5); every figure is held to `figures.polish_problems`; the
-  fixtures and the samples carry no home folder and no name (`tests/test_fixtures.py`,
-  `tests/test_samples.py`).
+  checkout of wl-xsavefile's pin; every figure is held to `figures.polish_problems`; the fixtures
+  and the samples carry no home folder and no name.
 
 ## What is next
 
-1. The final review of `build-1` (2026-12-07) is answered: its I1 and its nine minor findings are
-   fixed on the branch (`git log` names each). Its I2 stands: CI cannot pass
-   until wl-xtasks' `popout-analysis` (now with the stage bar's declaration) is on its `main`, with
-   wl-xcon's `popout-analysis` beside it.
-2. CI on `build-1`, every job read to its end; then the merges, in that order, each the PI's by name.
-3. After the merge: wl.works builds its readers against the sample trees (its 18a-2), wl-xtasks merges `popout-analysis` (XE-012), and the lifecycle moves (XE-015).
+1. CI on this branch, every job read to its end; then the merge.
+2. Right after the merge, the GitHub repository is renamed to `wl-xgameover`, and wl-orchestrator's
+   registry follows with the new slug and remote and `active` (XE-015).
+3. wl-xsavefile's behaviour job takes the new names (below); wl.works builds its readers against the
+   sample trees (its 18a-2).
 
 ## Open with other repositories
 
-- **wl-xsavefile**: P1 (the NWB reader) and P2 (test files) are in use; P4 (phase 2) waits on it; P5 is
-  answered; P3 (the behaviour job) is accepted, and what it relies on is pinned by
-  `tests/test_xsavefile_contract.py` (`docs/pending-wl-xsavefile-amendments.md`). Their ask,
-  `wlxgo run --past-from DIR` (a side report reading the live tree's past), is built on `build-1`.
-  To tell them: it exists, `side` in the manifest, a side run's history marks it partial, and a
-  side report raises no flags (the PI, 2026-12-07).
-- **wl.works**: W1 to W6 accepted (`docs/pending-wl-works-amendments.md`). To tell it with the
-  merge: since the final review a count is an integer in `numbers.json` and in an expectation's
-  `value` and `n`, and `behavior_summary`, `outcome_grid` (2) and `staircase` (3) moved version;
-  the manifest has a `side` field (a side report, `--past-from`), and `history`'s `series` table a
-  `partial` column.
-- **wl-xtasks**: X1 and X2 (`docs/pending-wl-xtasks-amendments.md`).
+- **wl-xsavefile**: its behaviour job still calls `wlxe`, matches `wlxe run: the reader refused ` and
+  clones wl-xeval; each takes its new name (`wlxgo`, wl-xgameover) before it can run this package.
+  P1, P2, P3 and P5 are answered; P4 (phase 2) waits on it (`docs/pending-wl-xsavefile-amendments.md`).
+  To tell it: `wlxgo run --past-from DIR` exists; a side report says `side` in its manifest, marks its
+  history partial and raises no flags (the PI, 2026-12-07).
+- **wl.works**: W1 to W6 accepted (`docs/pending-wl-works-amendments.md`). To tell it with the merge:
+  the schema names and the manifest's field are `wl-xgameover/…` and `wl_xgameover`; a count is an
+  integer in `numbers.json` and in an expectation's `value` and `n`; `session_stats` is version 3,
+  with `fluid_other_ml`; the manifest has `side`, and `history`'s `series` table `partial`.
+- **wl-xtasks**: X1 and X2 (`docs/pending-wl-xtasks-amendments.md`). Its pop-out declaration's
+  comments still say that the rig ignores a break on a catch trial.
 - Every deferred finding is a line in `docs/backlog.md`.
 
 ## Open with the PI
 
-Nothing. The merge of `build-1` waits on him, after the review and clean CI.
+Nothing.

@@ -6,7 +6,8 @@ expectations its results should meet, write a report folder of numbers, figures,
 or not, and flags against the animal's recent sessions, for wl.works to show. Behavior first; the
 neural blocks follow once wl-xsavefile reads ephys.
 
-**Status: scaffolded.** The package imports and holds nothing else yet. Where the build is lives in
+**Status: active.** Build 1, the behavior blocks, is done: `wlxgo run --nwb FILE` writes a session's
+report folder (`wlxgo run --help` says what else it needs). Where the build is lives in
 `docs/CHECKPOINT.md`; the design is `docs/superpowers/specs/2026-12-06-base-analyses-design.md`
 and the plan `docs/superpowers/plans/2026-12-06-wl-xeval.md`. The package's stage is what
 wl-orchestrator's registry says.

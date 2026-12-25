@@ -99,6 +99,6 @@ def test_the_manifest_names_this_package():
 
     manifest = yaml.safe_load((ROOT / "wl.yaml").read_text(encoding="utf-8"))
     assert manifest["slug"] == "wl-xgameover"
-    assert manifest["lifecycle"] == "scaffolded"
+    assert manifest["lifecycle"] == "active"
     assert manifest["visibility"] == "public"
     assert manifest["class"] == "pipeline"
