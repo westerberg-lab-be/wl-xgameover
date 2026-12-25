@@ -7,9 +7,14 @@ no host's folder and no one's name (wl-xgameover is public).
 
 **Current, file by file.** Every JSON and text file is compared byte for byte. A figure is compared
 by its pixels, which is what wl.works shows: the PNG's compressed bytes are Pillow's and zlib's,
-and move with their versions while the picture does not. The pixels are compared only under the
-matplotlib that drew the samples (`RENDERED.json`); under another, a release may move a pixel, so
-the figures' sizes are compared instead, and the test says so in its output.
+and move with their versions while the picture does not. **One step of 255 in at most one pixel in a
+thousand is the same picture** (`redrawn`): two processors round a blended edge differently. The
+samples drawn on an Apple computer and again on GitHub's Linux (2026-12-25, matplotlib the same)
+differed in one figure of all, by one step in 59 of its 1,411,200 pixels.
+
+The pixels are compared only under the matplotlib that drew the samples (`RENDERED.json`); under
+another, a release may move a pixel, so the figures' sizes are compared instead, and the test says so
+in its output.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import sys
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 import pytest
 from matplotlib import image
 from test_fixtures import leaks, names
@@ -32,6 +38,12 @@ SAMPLES = ROOT / "docs" / "fixtures" / "reports"
 TOOL = ROOT / "tools" / "sample_reports.py"
 #: The files beside the trees, the tool's own.
 BESIDE = ("README.md", "RENDERED.json")
+
+
+def redrawn(mine: np.ndarray, now: np.ndarray) -> bool:
+    """Whether two readings of a figure (`image.imread`, 0 to 1) are one picture, drawn twice."""
+    off = np.abs(mine - now).max(axis=-1) * 255
+    return bool(off.max() < 1.5 and np.count_nonzero(off > 0.5) <= off.size / 1000)
 
 
 def _files(root: Path) -> dict[str, Path]:
@@ -67,11 +79,24 @@ def test_samples_are_current(written, capsys):
         mine, now = image.imread(path), image.imread(theirs[name])
         assert mine.shape == now.shape, f"{name} changed size; regenerate the samples"
         if same_renderer:
-            assert (mine == now).all(), f"{name} changed; regenerate the samples"
+            assert redrawn(mine, now), f"{name} changed; regenerate the samples"
     if not same_renderer:
         with capsys.disabled():
             print(f"\nthe samples were drawn by matplotlib {rendered['matplotlib']}, this is "
                   f"{matplotlib.__version__}: their figures' sizes were compared, not their pixels")
+
+
+def test_a_redrawn_figure_may_differ_by_rounding_and_no_more():
+    figure = np.full((100, 100, 4), 100 / 255, dtype=np.float32)
+
+    def changed(pixels: int, steps: int) -> np.ndarray:
+        other = figure.copy()
+        other[0, :pixels, 1] = (100 + steps) / 255
+        return other
+
+    assert redrawn(figure, figure) and redrawn(figure, changed(10, 1)) and redrawn(changed(10, 1), figure)
+    assert not redrawn(figure, changed(1, 2)), "one pixel two steps away is another picture"
+    assert not redrawn(figure, changed(11, 1)), "more than one pixel in a thousand is another picture"
 
 
 def test_samples_validate_against_the_schemas():
