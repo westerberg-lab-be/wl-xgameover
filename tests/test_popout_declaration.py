@@ -28,7 +28,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 SESSIONS = {
     "popout-standard": FIXTURES / "popout-standard" / "sessions" / "2027-01-14_01",
     "reference-mac": FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01",
-    "reference-wh-dws0": FIXTURES / "reference-wh-dws0" / "sessions" / "2026-12-05_01",
+    "reference-linux": FIXTURES / "reference-linux" / "sessions" / "2026-12-05_01",
 }
 TASK = "popout_search"
 

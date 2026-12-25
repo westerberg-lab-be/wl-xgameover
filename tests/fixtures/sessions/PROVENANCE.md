@@ -3,7 +3,7 @@
 Copied 2026-12-06 (wl-xeval's T2) from wl-xcon's `paradigms` worktree,
 `.superpowers/paradigms/for-preproc/`, a git-ignored folder there. The sessions were written by
 wl-xcon's branch `paradigms` at commit `f9be72dd`, as the note below says. Copied byte for byte,
-then scrubbed as below: `fuzz/`, `popout-standard/`, `reference-mac/`, `reference-wh-dws0/` and
+then scrubbed as below: `fuzz/`, `popout-standard/`, `reference-mac/`, `reference-linux/` and
 `mixed-old-new-runs.jsonl`. Not copied: `make_reference.py`, the script that wrote the two
 reference sessions. It stays in wl-xcon's worktree, and the note below names it.
 
@@ -28,10 +28,14 @@ host's scratch folder at the head of 6 paths (`task`, `task_file` and the prefli
 config" line, in each of its 3 runs); that head now reads `/placeholder-root/` too, the rest of
 each path kept.
 
+**Scrubbed again 2026-12-25.** One reference session was named after the computer that wrote it, and
+the note below named it too, with its system and how it was reached. The session is
+`reference-linux/` now, and the note says "a Linux workstation of the lab". No record held the name.
+
 `tests/test_fixtures.py` fails if the head of a macOS or Linux home folder, or of a host's
 private temporary folder, an actor that is not a
-role, or a name of the person this repository's `LICENSE` names appears under `tests/fixtures`,
-this file included.
+role, a name of the person this repository's `LICENSE` names, or a computer's name or address
+appears under `tests/fixtures`, this file included.
 
 The paths written inside the records (a task's file, a subject's bounds) were the machines' that
 wrote them. Nothing here reads them.
@@ -79,15 +83,14 @@ Session folder sessions/2026-12-05_01/ in each (xcon/ holds clock, runs, trials,
 words, controls, warnings, welfare_notes, config.json).
 
 reference-mac/
-  commit f9be72dd, host: this Mac (macOS, no chronyd).  sync.source seen: "none" (synchronized
+  commit f9be72dd, host: a Mac of the lab (macOS, no chronyd).  sync.source seen: "none" (synchronized
   null) on all three rows; the open offered and accepted "host clock".  clock.jsonl: open, pair,
   close -- close row present.  Trials: 5 (1 correct, 3 abort, 1 no_fixation).
   read_rig_runs(sessions/2026-12-05_01, "REFERENCE"): 1 run, problems: none.
   Lab-time reader: not on wl-preproc main (only on feat/lab-time), so not run.
 
-reference-wh-dws0/
-  commit f9be72dd (rsync copy at /placeholder-root/wl-build-e/paradigms-ref/, wl-xtasks link to its copy of
-  31d7beb), host: wh-dws0 (Fedora, chronyd), /placeholder-root/wl-build-e/venv Python 3.14.8, over SSH, no display.
+reference-linux/
+  commit f9be72dd (a copy of the checkout, with wl-xtasks at 31d7beb), host: a Linux workstation of the lab (chronyd), Python 3.14.8, no display.
   sync.source seen: "chrony" (synchronized true) on all three rows; the open offered no "host clock"
   warning (only "default calibration").  clock.jsonl: open, pair, close -- close row present.  The
   pair carries chrony's held reading (read_at = the open's, ~60 s old, under

@@ -6,7 +6,7 @@ plan 18b sets the cap it pulls report files under from these.
 
 - **Tool:** `tools/measure_report_sizes.py`, run as
   `.venv/bin/python tools/measure_report_sizes.py --preproc <wl-preproc at aa743b5> sizes.json`.
-- **Where:** the PI's Mac (macOS 27.3, arm64), Python 3.13.9, pydantic 2.14.4, numpy 2.5.5,
+- **Where:** a Mac of the lab (macOS 27.3, arm64), Python 3.13.9, pydantic 2.14.4, numpy 2.5.5,
   matplotlib 3.11.2, wl-preproc at `aa743b5`, wl-xeval at T4 (`build-1`).
 - **Result:** `sizes.json`, beside this file.
 

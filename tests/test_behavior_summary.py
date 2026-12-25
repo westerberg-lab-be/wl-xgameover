@@ -29,7 +29,7 @@ from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
-REFERENCE_WH = FIXTURES / "reference-wh-dws0" / "sessions" / "2026-12-05_01"
+REFERENCE_LINUX = FIXTURES / "reference-linux" / "sessions" / "2026-12-05_01"
 POPOUT = FIXTURES / "popout-standard" / "sessions" / "2027-01-14_01"
 FUZZ = sorted((FIXTURES / "fuzz").iterdir())
 
@@ -190,7 +190,7 @@ def test_the_reference_session_s_numbers(preproc_root):
 
 
 def test_all_correct(preproc_root):
-    numbers = _run(_slice(_read(REFERENCE_WH))).metrics
+    numbers = _run(_slice(_read(REFERENCE_LINUX))).metrics
     assert numbers["percent_correct"] == 1.0
     assert numbers["n_answered"] == 5
     assert numbers["share_abort"] == 0.0
@@ -357,7 +357,7 @@ def test_it_runs_through_the_runner_and_writes_strict_json(preproc_root):
 
 def _fixture_slices():
     yield "reference-mac", _slice(_read(REFERENCE_MAC))
-    yield "reference-wh-dws0", _slice(_read(REFERENCE_WH))
+    yield "reference-linux", _slice(_read(REFERENCE_LINUX))
     yield "popout-standard", _slice(_read(POPOUT))
     for folder in FUZZ:
         yield folder.name, _slice(_read(_fuzz_folder(folder), "A"))

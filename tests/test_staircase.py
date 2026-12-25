@@ -34,7 +34,7 @@ from wl_xgameover.table import Table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
-REFERENCE_WH = FIXTURES / "reference-wh-dws0" / "sessions" / "2026-12-05_01"
+REFERENCE_LINUX = FIXTURES / "reference-linux" / "sessions" / "2026-12-05_01"
 POPOUT = FIXTURES / "popout-standard" / "sessions" / "2027-01-14_01"
 FUZZ = sorted((FIXTURES / "fuzz").iterdir())
 
@@ -466,7 +466,7 @@ def shown_text(fig) -> list[str]:
 
 def _fixture_slices():
     yield "mac", _slice(_read(REFERENCE_MAC)), {}
-    yield "wh", _slice(_read(REFERENCE_WH)), {}
+    yield "wh", _slice(_read(REFERENCE_LINUX)), {}
     yield "popout", _slice(_read(POPOUT)), {}
     for folder in FUZZ:
         yield folder.name, _slice(_read(folder / "task" / "2027-01-14_01", "A")), {

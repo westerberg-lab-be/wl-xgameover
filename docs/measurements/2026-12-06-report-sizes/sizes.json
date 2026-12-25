@@ -42,7 +42,7 @@
         "trials": 5,
         "trials_table_bytes_per_trial": 1201.8
       },
-      "reference-wh-dws0/sessions/2026-12-05_01": {
+      "reference-linux/sessions/2026-12-05_01": {
         "per_trial_bytes_per_trial": 228.0,
         "trials": 5,
         "trials_table_bytes_per_trial": 341.4

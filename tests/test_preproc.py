@@ -18,7 +18,7 @@ from wl_xgameover import preproc
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures" / "sessions"
 REFERENCE_MAC = FIXTURES / "reference-mac" / "sessions" / "2026-12-05_01"
-REFERENCE_WH = FIXTURES / "reference-wh-dws0" / "sessions" / "2026-12-05_01"
+REFERENCE_LINUX = FIXTURES / "reference-linux" / "sessions" / "2026-12-05_01"
 FUZZ = sorted((FIXTURES / "fuzz").iterdir())
 
 
@@ -186,7 +186,7 @@ def test_a_record_outside_every_run_names_none(preproc_root, tmp_path):
 
 
 def test_the_go_and_onset_codes_land_in_their_trials(preproc_root):
-    view = preproc.read_rig_session(REFERENCE_WH, "REFERENCE", identifier="reference-wh-dws0")
+    view = preproc.read_rig_session(REFERENCE_LINUX, "REFERENCE", identifier="reference-linux")
     correct = view.trials.where(view.trials["outcome"] == "correct")
     assert len(correct) == 5
     for trial in correct.rows():
@@ -279,7 +279,7 @@ def test_the_trials_carry_the_array_columns(preproc_root):
 
 
 def test_the_rig_record_and_the_nwb_tables_agree_on_every_fixture(preproc_root):
-    sessions = [(REFERENCE_MAC, "REFERENCE"), (REFERENCE_WH, "REFERENCE"), (POPOUT, "REFERENCE"),
+    sessions = [(REFERENCE_MAC, "REFERENCE"), (REFERENCE_LINUX, "REFERENCE"), (POPOUT, "REFERENCE"),
                 *((folder / "task" / "2027-01-14_01", "A") for folder in FUZZ)]
     for session, subject in sessions:
         rig = _rig_rows(session, subject)

@@ -15,6 +15,13 @@ Three checks, each on every file:
 - no part of the name of the person this repository's `LICENSE` names as its copyright holder,
   nor the short form of it the records carried, in any case.
 
+**And no computer is named, anywhere this repository publishes, its tests included** (`machines`,
+2026-12-25: a session's folder was once called after the computer that wrote it). The lab's list of
+computers is private, so the names cannot be written here; the check is on what a name looks like: a
+computer's ID (two letters, a hyphen, a word and a number), an account at a host, a name on a
+local or campus network, or a numeric address; and, in a provenance note, a `host:` that is not
+one of `HOSTS`, the words such a note may use.
+
 The first check also runs over everything else this public repository publishes that is not a
 test (`PUBLISHED`: the docs, the package, the tools and the top-level files), where a plan once
 named a home folder (the final review's Minor 1). Names are not checked there: the lab's
@@ -47,6 +54,18 @@ ROLES = frozenset({"experimenter", "fuzz"})
 #: The short form of the copyright holder's name that the records carried as the box actor. It
 #: is public already (the plan's example declaration); the LICENSE does not spell it.
 SHORT_NAMES = ("jake",)
+
+#: What a provenance note may call the computer a record was written on.
+HOSTS = ("a Mac of the lab", "a Linux workstation of the lab")
+#: What names a computer, by its shape. An ID's number has at most two digits, and its first part is
+#: two letters alone, which no other hyphened word here with a number at its end has.
+MACHINES = {
+    "a computer's ID": re.compile(r"(?<![^\W_])[a-z]{2}-[a-z]{2,12}\d{1,2}(?!\w)", re.IGNORECASE),
+    "an account at a host": re.compile(r"\bssh\b[^\n]*?[\w.-]+@[\w.-]+|\b[\w.-]+@[\w-]+:[~/]"),
+    "a name on a private network": re.compile(r"\b[\w-]+\.(?:local|lan|internal|ts\.net)\b(?!\()"),
+    "a numeric address": re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])"),
+}
+NOTED_HOST = re.compile(r"\bhost: (.+)")
 
 STOPPED_BY = re.compile(r"stopped by (\S+) \(")
 COPYRIGHT = re.compile(r"^\s*Copyright \d{4}(?:-\d{4})? (?P<holder>.+?)\s*$", re.MULTILINE)
@@ -91,6 +110,14 @@ def folders(text: str) -> list[str]:
             + [f"a host's temporary folder ({head})" for head in TEMP_HEADS if head in text])
 
 
+def machines(text: str) -> list[str]:
+    """One line per computer's name or address in `text`."""
+    found = [f"{what} ({name!r})" for what, shape in MACHINES.items()
+             for name in dict.fromkeys(match.group(0) for match in shape.finditer(text))]
+    return found + [f"a host that is not one of HOSTS ({said[:40]!r})" for said in NOTED_HOST.findall(text)
+                    if not said.startswith(HOSTS)]
+
+
 def published_files() -> list[Path]:
     """Every file of `PUBLISHED`, but caches."""
     out = []
@@ -130,6 +157,37 @@ def test_what_the_repository_publishes_names_no_home_or_temporary_folder():
     found = [f"{path.relative_to(ROOT)}: {line}" for path in paths
              for line in folders(path.read_bytes().decode("utf-8", errors="replace"))]
     assert not found, "\n".join(found)
+
+
+def test_nothing_the_repository_publishes_names_a_computer():
+    """Its tests and fixtures too, paths as well as text; this file alone holds made-up ones."""
+    paths = [path for path in sorted({*published_files(), *(p for p in (ROOT / "tests").rglob("*") if p.is_file())})
+             if "__pycache__" not in path.parts and path != Path(__file__).resolve()]
+    assert len(paths) > 200
+    found = [f"{path.relative_to(ROOT)}: {line}" for path in paths for line in
+             machines(str(path.relative_to(ROOT)) + ("" if path.suffix == ".png" else "\n" + path.read_text("utf-8")))]
+    assert not found, "\n".join(found)
+
+
+@pytest.mark.parametrize("text, why", [
+    ("tests/fixtures/sessions/reference/zz-box7/x.jsonl", "a computer's ID ('zz-box7')"),
+    ("reference-zz-box7/x.jsonl", "a computer's ID ('zz-box7')"),
+    ("copied from ZZ-Camera12.", "a computer's ID ('ZZ-Camera12')"),
+    ("ssh -p 22 someone@somewhere", "an account at a host"),
+    ("rsync a someone@somewhere:~/x", "an account at a host"),
+    ("at somewhere.local", "a name on a private network ('somewhere.local')"),
+    ("at 192.0.2.7 today", "a numeric address ('192.0.2.7')"),
+    ("  commit f9be72dd, host: somewhere (Linux)", "a host that is not one of HOSTS"),
+])
+def test_each_way_to_name_a_computer_is_found(text, why):
+    found = machines(text)
+    assert len(found) == 1 and why in found[0], found
+
+
+def test_the_words_for_a_computer_and_what_only_looks_like_one_pass():
+    text = "\n".join([*(f"commit f9be72dd, host: {said} (chronyd)" for said in HOSTS),
+                      "luminance_cd_m2 two-montages-m1 fuzz-blfo8er8 build-1 python-313 numpy 2.5.5"])
+    assert machines(text) == []
 
 
 @pytest.mark.parametrize("line, why", [
