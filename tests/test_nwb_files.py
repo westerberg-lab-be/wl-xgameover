@@ -232,6 +232,44 @@ def test_the_rig_s_own_word_is_the_outcome(frozen):
     assert view.trials["outcome"].tolist() == ["correct", "animal_changed", "correct"]
 
 
+def test_a_trial_ended_by_another_animal_is_in_no_count(frozen, tmp_path):
+    """The kiosk day: three trials, the second ended because another animal came to the screen. It is
+    in no condition of the file's own, in no block's numbers, and in the row's notes."""
+    path = _file(frozen, 2, "kiosk-day")
+    view = preproc.open_nwb(path)
+    (name,), (first, changed, last) = view.tasks(), view.trials["trial_id"].tolist()
+    task = view.for_task(name)
+    assert (task.trials["trial_id"].tolist(), task.uncounted["trial_id"].tolist()) == (
+        [first, last], [changed])
+    conditions = preproc._reader("nwb.read").read_session(path).conditions
+    of_file = {name: n for name, n in zip(conditions["condition"].tolist(), conditions["n_trials"].tolist(),
+                                          strict=True) if n}
+    assert collections.Counter(task.trials["condition"].tolist()) == of_file
+    declare(tmp_path / "xtasks", name, "behavior_summary", "session_stats", "outcome_grid")
+    folder = _analyze(path, tmp_path)
+    (row,) = json.loads((folder / "manifest.json").read_text())["tasks"]
+    assert any(note.startswith("its runs also hold 1 trial(s) ended because another animal came to the screen")
+               for note in row["notes"])
+    numbers = {block: json.loads((folder / name / block / "numbers.json").read_text())
+               for block in ("behavior_summary", "session_stats", "outcome_grid")}
+    assert [numbers["behavior_summary"]["metrics"][key] for key in ("n_trials", "percent_correct")] == [2, 1.0]
+    assert numbers["session_stats"]["metrics"]["total_trials"] == 2
+    assert sum(cell["n"] for cell in numbers["outcome_grid"]["tables"]["cells"]) == 2
+    assert "animal_changed" not in json.dumps([block["tables"] for block in numbers.values()])
+
+
+def test_a_condition_s_settings_are_not_read_from_a_trial_ended_by_another_animal(frozen, monkeypatch):
+    """A setting one value on each counted trial of the condition is its constant, whatever the
+    uncounted trial, given the same condition here, had."""
+    path = _file(frozen, 2, "kiosk-day")
+    trials = dict(preproc._reader("nwb.read").read_session(path).trials)
+    first = trials["condition"][0]
+    trials |= {"condition": np.array([first] * 3, dtype=object), "setting_ring": np.array([8.0, 99.0, 8.0])}
+    view = _read_as(monkeypatch, path, trials=trials)
+    assert view.trials["outcome"].tolist()[1] == "animal_changed"
+    assert view.conditions[first]["ring"] == 8.0
+
+
 def _analyze(path: Path, tmp_path: Path) -> Path:
     assert cli.main(["run", "--nwb", str(path), "--xtasks", str(tmp_path / "xtasks"),
                      "--reports", str(tmp_path / "reports")]) == 0

@@ -195,7 +195,18 @@ def test_an_interlude_s_trials_count_as_no_trial_but_their_fluid_was_commanded()
     assert [row["trials"] for row in result.tables["per_run"].rows()] == [2]
     assert result.notes == (
         "3 trials of eye-calibration dots shown again partway are in no count here; their fluid is in the other fluid",
-        "1 trial of eye-calibration dots has no fluid recorded, so it counts toward no fluid")
+        "1 trial of eye-calibration dots shown again partway has no fluid recorded, so it counts toward no fluid")
+
+
+def test_a_trial_that_counts_for_no_animal_is_in_no_count_and_a_dose_on_it_is_not_lost():
+    trials = [SimTrial("correct", fluid_ml=0.1), SimTrial("animal_changed", fluid_ml=0.2), SimTrial("left", fluid_ml=0)]
+    result = _run(_slice(_with_records(sim.synthetic_session(trials))))
+    assert (result.metrics["total_trials"], result.metrics["n_rewarded"]) == (2, 1)
+    assert (result.metrics["fluid_other_ml"], result.metrics["fluid_commanded_ml"]) == (0.2, pytest.approx(0.3))
+    assert [row["trials"] for row in result.tables["per_run"].rows()] == [2]
+    assert sum(row["trials"] for row in result.tables["over_time"].rows()) == 2
+    assert result.notes == ("1 trial ended because another animal came to the screen, which counts for neither animal, "
+                            "is in no count here; its fluid is in the other fluid",)
 
 
 def test_without_a_control_record_the_commanded_total_is_missing():

@@ -97,6 +97,8 @@ NEED_REASONS: Mapping[str, str] = {
 #: A task's row says how many of its runs' trials are no trial of the task.
 INTERLUDE_NOTE = ("its runs also hold {n} trial(s) of eye-calibration dots shown again partway: no trial of the task, "
                   "so in no block's counts")
+UNCOUNTED_NOTE = ("its runs also hold {n} trial(s) ended because another animal came to the screen (animal_changed): "
+                  "counted for neither animal, so in no block's counts")
 
 #: How much of a failed block's traceback its notes keep (the end, where the error is), and of its
 #: message the reason keeps. Engineering defaults, so a runaway message cannot outgrow the files'
@@ -328,6 +330,8 @@ def _analyze(view: SessionView, slice_: TaskSlice, *, xtasks_root: Path, past_ro
         return _Task(row("declaration_refused", f"{relative} is refused", lines=refused.lines), None, inputs)
     if slice_.interludes is not None and len(slice_.interludes):
         notes.append(INTERLUDE_NOTE.format(n=len(slice_.interludes)))
+    if slice_.uncounted is not None and len(slice_.uncounted):
+        notes.append(UNCOUNTED_NOTE.format(n=len(slice_.uncounted)))
     if len(slice_.trials) == 0:
         return _Task(row("no_trials", NEED_REASONS["trials"]), None, inputs)
     declaration = loaded.declaration

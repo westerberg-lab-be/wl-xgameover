@@ -400,3 +400,18 @@ def test_the_rig_s_own_reaction_time_on_a_line_changes_nothing_here(preproc_root
     assert given.trials.columns == plain.trials.columns and "rig_rt_s" not in given.trials.columns
     assert given.trials.rows() == plain.trials.rows()
     assert (given.conditions, given.notes) == (plain.conditions, plain.notes)
+
+
+def test_a_line_ended_by_another_animal_gives_no_setting_or_condition(preproc_root, tmp_path):
+    """`animal_changed` counts for neither animal, so a value its trial alone had is no setting's."""
+    copy = tmp_path / "session"
+    shutil.copytree(REFERENCE_MAC, copy)
+    path = copy / "xcon" / "trials.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows[1]["outcome"] = "animal_changed"
+    rows[1]["params"] |= {"disc_size": 99.0}
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    view = preproc.read_rig_session(copy, "REFERENCE", identifier="mac")
+    whole = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="mac")
+    assert view.conditions["alone"]["disc_size"] == whole.conditions["alone"]["disc_size"] != 99.0
+    assert not view.trials.has("setting_disc_size")

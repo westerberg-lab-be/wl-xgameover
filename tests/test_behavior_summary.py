@@ -20,7 +20,7 @@ from pydantic import ValidationError
 
 from wl_xgameover import blocks, preproc, runner, sim
 from wl_xgameover.behavior_summary import (ANSWERED, CATCH, CORRECT, FAMILIES, LABEL_BUDGET, BehaviorSummary,
-                                       group_labels)
+                                       family_of, group_labels)
 from wl_xgameover.figures import MAGENTA, polish_problems
 from wl_xgameover.past import Past
 from wl_xgameover.report import dump
@@ -33,16 +33,16 @@ REFERENCE_LINUX = FIXTURES / "reference-linux" / "sessions" / "2026-12-05_01"
 POPOUT = FIXTURES / "popout-standard" / "sessions" / "2027-01-14_01"
 FUZZ = sorted((FIXTURES / "fuzz").iterdir())
 
-#: wl-xcon's `Outcome` families (`wl_xcon/task.py`, `_FAMILY`, at `origin/main` `7b70ab8e` and
-#: `paradigms` `f52868d9`), written out so a change there is a change here someone reads.
+#: wl-xcon's `Outcome` families (`wl_xcon/task.py`, `_FAMILY`, at its `main` `1d79a558`), written out so a change there is a change here someone reads.
 XCON_FAMILIES = {
     "correct": "target", "early_response": "target", "late_response": "target",
     "wrong_target": "distractor", "early_error": "distractor", "late_error": "distractor",
     "correct_reject": "withhold", "false_alarm": "withhold",
     "no_fixation": "no engagement", "no_response": "no engagement", "abort": "no engagement",
+    "left": "no engagement",
     "fixation_break": "breaks", "target_break": "breaks", "catch_break": "breaks", "motion_break": "breaks",
     "blink_break": "breaks",
-    "tracker_lost": "rig", "fault": "rig",
+    "tracker_lost": "rig", "fault": "rig", "animal_changed": "rig",
 }
 
 
@@ -100,13 +100,14 @@ RIG_FAILURES = {"early_response", "late_response", "wrong_target", "early_error"
                 "no_response", "target_break", "catch_break", "abort"}
 
 
-def test_the_rigs_bar_s_classes_are_wl_xcons_own(library_path):
+def test_the_families_and_the_rigs_bar_s_classes_are_wl_xcons_own(library_path):
     """Read from wl-xcon's own `task.py`, in a process of its own."""
-    code = ("import json; from wl_xcon import task; "
-            "print(json.dumps([sorted(o.value for o in held) for held in (task.RIGHT, task.STAIRCASE_FAILURES)]))")
+    code = ("import json; from wl_xcon import task; print(json.dumps([*(sorted(o.value for o in held) for held in "
+            "(task.RIGHT, task.STAIRCASE_FAILURES)), [[o.value, o.family.name] for o in task.Outcome]]))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          cwd=library_path.parents[2]).stdout
-    right, failures = json.loads(out)
+    right, failures, families = json.loads(out)
+    assert [(outcome, family.lower().replace("_", " ")) for outcome, family in families] == list(XCON_FAMILIES.items())
     assert (set(right), set(failures)) == (RIG_RIGHT, RIG_FAILURES)
 
 
@@ -127,6 +128,21 @@ def test_answers_are_scored_as_the_rigs_bar_scores_them():
     assert set(CORRECT) == RIG_RIGHT
     assert set(ANSWERED) - set(CORRECT) == RIG_FAILURES
     assert set(ANSWERED) == RIG_RIGHT | RIG_FAILURES
+
+
+def test_a_trial_its_animal_left_is_a_trial_and_no_answer():
+    """wl-xcon's kiosk design, 5.3: it counts for that animal as left, not as an error."""
+    task = _synthetic(["correct", "left", "correct", "left"])
+    result = _run(task)
+    assert (result.metrics["n_trials"], result.metrics["n_answered"], result.metrics["percent_correct"]) == (4, 2, 1.0)
+    assert result.metrics["share_abort"] == 0 and family_of("left") == "no engagement"
+
+
+def test_a_trial_ended_by_another_animal_is_in_no_count():
+    result = _run(_synthetic(["correct", "animal_changed", "abort", "animal_changed"]))
+    assert (result.metrics["n_trials"], result.metrics["n_answered"]) == (2, 2)
+    assert result.metrics["share_abort"] == result.metrics["percent_correct"] == 0.5
+    assert "animal_changed" not in repr([table.rows() for table in result.tables.values()])
 
 
 def test_no_response_counts_as_wrong():
@@ -524,7 +540,8 @@ def test_correct_is_magenta_and_no_two_outcomes_look_alike():
     ax = _bars(_synthetic(list(XCON_FAMILIES)))
     legend = ax.get_legend()
     handles = dict(zip([text.get_text() for text in legend.get_texts()], legend.legend_handles, strict=True))
-    assert list(handles) == [outcome[0].upper() + outcome[1:].replace("_", " ") for outcome in XCON_FAMILIES]
+    assert list(handles) == [outcome[0].upper() + outcome[1:].replace("_", " ") for outcome in XCON_FAMILIES
+                             if outcome != "animal_changed"]
     assert "No fixation" in handles and "Correct reject" in handles
     assert mcolors.to_hex(handles["Correct"].get_facecolor()).upper() == MAGENTA
     looks = {(mcolors.to_hex(handle.get_facecolor()), handle.get_hatch()) for handle in handles.values()}

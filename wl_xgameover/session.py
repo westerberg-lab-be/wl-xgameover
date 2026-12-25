@@ -19,6 +19,13 @@ left out unless asked for, and so is a run not among those selected. Each is an 
 (wl-xcon's interlude) are trials of that run in the record, and no trial of its task: they are in
 none of its conditions, so in no block's counts, and are held apart as `TaskSlice.interludes`, for
 what they are still part of (the fluid the run commanded).
+
+**A trial ended because another animal came to the screen counts for neither animal** (`outcome`
+`animal_changed`, a kiosk's; the PI's kiosk design, wl-xcon's
+`2026-12-06-kiosk-several-animals-design.md` section 5.3), as the rig counts none (`wl_xcon/kiosk.py`)
+and wl-xsavefile's condition counts hold none. It is held apart too, as `TaskSlice.uncounted`. **One
+ended `left`, the animal walking away, is that animal's own trial**: it stays, counted among the
+trials, and is neither right nor wrong (the same section, and wl-xcon's `task.staircase_verdict`).
 """
 
 from __future__ import annotations
@@ -90,6 +97,16 @@ ARRAY_COLUMNS = ("trial_number", "target_place", "target_direction_deg", "target
 #: The trial column naming the interlude a trial belongs to (`"eye_calibration"`), missing for a
 #: trial of the task. A view whose source knows no interludes has no such column.
 INTERLUDE = "interlude"
+
+#: The outcome of a trial that counts for no animal (the module's docstring).
+ANIMAL_CHANGED = "animal_changed"
+
+
+def is_counted(interlude: object, outcome: object) -> bool:
+    """Whether a trial is one of its task's and its animal's: no interlude's, and not ended
+    `ANIMAL_CHANGED`."""
+    return not plain(interlude) and plain(outcome) != ANIMAL_CHANGED
+
 
 #: A trial column holding a setting whose value varied across the session's trials: `setting_<name>`.
 SETTING_PREFIX = "setting_"
@@ -244,7 +261,7 @@ class SessionView:
                  include_marked_bad: bool = False) -> TaskSlice:
         """The task's runs, less those marked bad (unless `include_marked_bad`) and those not in
         `runs` (when given), each left-out run named as an `Exclusion`; with their trials, an
-        interlude's held apart, and the events inside those trials."""
+        interlude's and those counted for no animal held apart, and the events inside those trials."""
         selected = None if runs is None else {int(number) for number in runs}
         kept: list[int] = []
         excluded: list[Exclusion] = []
@@ -260,17 +277,19 @@ class SessionView:
         trials = self.trials.where(np.isin(self.trials["run_number"], kept))
         aside = np.array([bool(plain(value)) for value in trials[INTERLUDE]], dtype=bool) if trials.has(INTERLUDE) \
             else np.zeros(len(trials), dtype=bool)
-        trials, interludes = trials.where(~aside), trials.where(aside)
+        changed = ~aside & np.array([not is_counted(None, value) for value in trials["outcome"]], dtype=bool) \
+            if trials.has("outcome") else np.zeros(len(trials), dtype=bool)
+        trials, interludes, uncounted = trials.where(~aside & ~changed), trials.where(aside), trials.where(changed)
         events = self.events.where(np.isin(self.events["trial_id"], trials["trial_id"]))
         return TaskSlice(session=self, task=task, run_numbers=tuple(kept), excluded=tuple(excluded),
-                         trials=trials, events=events, interludes=interludes)
+                         trials=trials, events=events, interludes=interludes, uncounted=uncounted)
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class TaskSlice:
     """One task's part of a session: its runs, those left out, and their trials and events; and,
-    apart, the trials of the eye-calibration interludes shown in those runs (None when the slice
-    was made without asking)."""
+    apart, the trials of the eye-calibration interludes shown in those runs, and the trials that
+    count for no animal (each None when the slice was made without asking)."""
 
     session: SessionView
     task: str
@@ -279,6 +298,7 @@ class TaskSlice:
     trials: Table
     events: Table
     interludes: Table | None = None
+    uncounted: Table | None = None
 
     def setting(self, name: str) -> np.ndarray:
         """Each trial's value of setting `name`: its own `setting_<name>`, else its condition's

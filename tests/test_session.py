@@ -175,3 +175,15 @@ def test_an_interlude_s_trials_are_held_apart_from_the_task_s():
     assert len(view.for_task("a_task", runs=[2]).interludes) == 0
     plain = sim.synthetic_session([SimTrial("correct")]).for_task("sim_task")
     assert (len(plain.trials), len(plain.interludes)) == (1, 0)
+
+
+def test_a_trial_ended_by_another_animal_is_held_apart_and_one_its_animal_left_is_not():
+    rows = [{"trial_id": n, "run_number": 1, "condition": "a", "outcome": outcome, "interlude": kind}
+            for n, (outcome, kind) in enumerate([("correct", None), ("animal_changed", None), ("left", None),
+                                                 ("animal_changed", "eye_calibration")], start=1)]
+    view = _view([{"run_number": 1, "task": "a_task", "task_file": None, "marked_bad": False}], rows,
+                 events=[{"time_s": float(n), "code": 32, "trial_id": n} for n in (1, 2, 3, 4)])
+    task = view.for_task("a_task")
+    assert task.trials["trial_id"].tolist() == [1, 3] == task.events["trial_id"].tolist()
+    assert (task.uncounted["trial_id"].tolist(), task.interludes["trial_id"].tolist()) == ([2], [4])
+    assert len(view.trials) == 4

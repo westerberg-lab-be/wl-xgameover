@@ -769,3 +769,12 @@ def test_a_correct_rejection_is_a_staircases_success():
     result = _run(_slice(sim.synthetic_session(trials)))
     assert result.metrics["percent_correct_stepped"] == 0.5
     assert [row["correct"] for row in result.tables["path"].rows()] == [True, True, False, False]
+
+
+def test_a_trial_its_animal_left_or_another_animal_ended_moves_no_bar():
+    """`left` is the animal's trial and no answer; `animal_changed` is no trial of its own."""
+    plain_, with_two = (_slice(sim.synthetic_session([SimTrial(outcome, block_type="Alone") for outcome in outcomes]))
+                        for outcomes in (["correct", "wrong_target"], ["correct", "left", "animal_changed",
+                                                                       "wrong_target"]))
+    assert _bar(with_two) == _bar(plain_) == (0.5, 2)
+    assert (len(with_two.trials), len(with_two.uncounted)) == (3, 1)

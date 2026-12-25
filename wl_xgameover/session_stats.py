@@ -17,7 +17,8 @@ adds each trial's `fluid_ml`, each manual reward's `ml` and the fluid on no tria
 `fluid_other_ml`, all written beside it so the split stays visible. A manual reward is a `reward`
 control given from the console, counted in the task's runs. **The other fluid** is what the task's
 runs commanded on no trial of the task: the trials of an eye-calibration interlude shown in them
-(paid, though no trial of the task: `TaskSlice.interludes`), the tokens a person paid out (`payout`
+(paid, though no trial of the task: `TaskSlice.interludes`), any on a trial that counts for no
+animal (`TaskSlice.uncounted`; the rig pays none), the tokens a person paid out (`payout`
 controls), and a token exchange whose trial wrote no line. An exchange whose trial has its line is
 in that line's fluid, and is counted once. A view whose source carries no control record, or a
 control paying fluid that states no amount, leaves the total and its own part missing, with a note,
@@ -183,8 +184,8 @@ class SessionStats:
                                            "the pauses, the manual rewards and the tokens paid out")
         notes += change_notes + control_notes
         n_pauses = manual = other = None
-        aside, interlude_notes = _interlude_fluid(task)
-        notes += interlude_notes
+        aside, apart_notes = _fluid_apart(task)
+        notes += apart_notes
         if controls is not None:
             manual, note = _stated(controls, np.asarray(controls["kind"], dtype=object) == REWARD, "manual reward",
                                    "the manual fluid")
@@ -259,20 +260,28 @@ def _off_line(controls: Table, trials: Table) -> np.ndarray:
                                                   strict=True)], dtype=bool)
 
 
-def _interlude_fluid(task: TaskSlice) -> tuple[list[float], list[str]]:
-    """The fluid of each eye-calibration interlude's trial in the task's runs, and the notes."""
-    trials = task.interludes
-    if trials is None or not len(trials):
-        return [], []
-    fluid = np.asarray(trials["fluid_ml"], dtype=float)
-    held = np.isfinite(fluid)
-    many = len(trials) != 1
-    notes = [f"{_count(len(trials), 'trial')} of eye-calibration dots shown again partway "
-             f"{'are' if many else 'is'} in no count here; {'their' if many else 'its'} fluid is in the other fluid"]
-    if (missing := int((~held).sum())):
-        notes.append(f"{_count(missing, 'trial')} of eye-calibration dots {'has' if missing == 1 else 'have'} no fluid "
-                     f"recorded, so {'it counts' if missing == 1 else 'they count'} toward no fluid")
-    return fluid[held].tolist(), notes
+#: What a trial held apart from the task's is, as the notes say it, by its part of the slice.
+_APART = {"interludes": "of eye-calibration dots shown again partway",
+          "uncounted": "ended because another animal came to the screen, which counts for neither animal,"}
+
+
+def _fluid_apart(task: TaskSlice) -> tuple[list[float], list[str]]:
+    """The fluid of each trial in the task's runs that is held apart from its own, and the notes."""
+    amounts, notes = [], []
+    for part, what in _APART.items():
+        trials = getattr(task, part)
+        if trials is None or not len(trials):
+            continue
+        fluid = np.asarray(trials["fluid_ml"], dtype=float)
+        held = np.isfinite(fluid)
+        amounts += fluid[held].tolist()
+        many = len(trials) != 1
+        notes.append(f"{_count(len(trials), 'trial')} {what} {'are' if many else 'is'} in no count here; "
+                     f"{'their' if many else 'its'} fluid is in the other fluid")
+        if (missing := int((~held).sum())):
+            notes.append(f"{_count(missing, 'trial')} {what} {'has' if missing == 1 else 'have'} no fluid recorded, "
+                         f"so {'it counts' if missing == 1 else 'they count'} toward no fluid")
+    return amounts, notes
 
 
 def _runs(task: TaskSlice) -> Table:

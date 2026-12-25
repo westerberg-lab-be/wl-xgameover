@@ -42,7 +42,8 @@ branch at `f9be72dd`); its training records are timed by `events.rigtiming`, as 
   trial. A trial's block, and a block's run, are found the same way.
 - **The trial's outcome is the rig's word** (`trials.jsonl`), and `rig_outcome` equals it.
 - **A trial of an eye-calibration interlude** (`interlude`, "eye_calibration") is no trial of the task
-  it interrupted, so no setting or condition is read from it, as in the file.
+  it interrupted, and one ended `animal_changed` counts for no animal, so no setting or condition is
+  read from either, as in the file.
 - `identity.source` is `"rig_record"`, and every report built from one says so (the plan's Global
   Constraints: only canonical NWB files are analyzed in production).
 """
@@ -244,8 +245,9 @@ def _nwb_conditions(held) -> dict[str, dict[str, object]]:
     varied = _settings_columns(trials)
     aside = _optional(trials, session.INTERLUDE, len(trials["trial_id"]))
     rows: dict[str, list[int]] = {}
-    for row, (condition, interlude) in enumerate(zip(trials["condition"].tolist(), aside, strict=True)):
-        if interlude is None:
+    ended = _optional(trials, "rig_outcome", len(trials["trial_id"]))
+    for row, (condition, interlude, outcome) in enumerate(zip(trials["condition"].tolist(), aside, ended, strict=True)):
+        if session.is_counted(interlude, outcome):
             rows.setdefault(condition, []).append(row)
     out = {}
     for entry in _rows(table):
@@ -465,11 +467,11 @@ def read_rig_session(session_dir: Path, subject: str, *, identifier: str) -> Ses
                      session.INTERLUDE: trial.interlude,
                      "trial_number": trial.number,
                      **_rig_array(trial.stimuli, says_drawn)})
-        if trial.interlude is None:
+        if session.is_counted(trial.interlude, trial.outcome):
             conditions.append(trial.condition)
             params.append(trial.params)
     settings, constants = split_settings(conditions, params)
-    own = [row for row in rows if row[session.INTERLUDE] is None]
+    own = [row for row in rows if session.is_counted(row[session.INTERLUDE], row["outcome"])]
     for position, row in enumerate(own):
         row.update({name: values[position] for name, values in settings.items()})
     trials = Table.from_rows(rows, columns=[*TRIAL_COLUMNS, *settings])

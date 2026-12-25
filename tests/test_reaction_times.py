@@ -599,3 +599,10 @@ def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "[]"
+
+
+def test_a_trial_ended_by_another_animal_is_never_considered_whatever_the_outcomes_declared():
+    task = _session([SimTrial("correct"), SimTrial("animal_changed"), SimTrial("left")],
+                    [_saccade(1, 0.2), _saccade(2, 0.3), _saccade(3, 0.4)])
+    result = _run(task, outcomes=("correct", "animal_changed", "left"))
+    assert [row["trial_id"] for row in result.tables["per_trial"].rows()] == [1, 3]

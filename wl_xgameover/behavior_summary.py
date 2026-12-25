@@ -1,9 +1,11 @@
 """The block `behavior_summary`: how a task's trials ended, overall, by group and over the session.
 
 **Every trial ends in one of wl-xcon's outcomes**, each in one of six families (`FAMILIES`, written
-out from `_FAMILY` in wl-xcon's `wl_xcon/task.py` at `origin/main` `7b70ab8e`; the `paradigms`
-branch at `f52868d9` holds the same). An outcome wl-xcon does not name (an older record's
-`"error"`) is kept under its own word, in the family `"other"`.
+out from `_FAMILY` in wl-xcon's `wl_xcon/task.py` at its `main` `1d79a558`, and held to it by a
+test). An outcome wl-xcon does not name (an older record's `"error"`) is kept under its own word, in
+the family `"other"`. **A kiosk's two**: a trial ended `left`, the animal walking away, is one of its
+trials and no answer, "as left, not as an error"; one ended `animal_changed` counts for neither
+animal, so no block is given it (`session.TaskSlice.uncounted`).
 
 **What counts, as defaults from those families** (the plan's Task 7, the builder's, but for the
 PI's rules on `abort`, `no_response` and `catch_break` below; each a setting a declaration may
@@ -122,9 +124,10 @@ FAMILIES: dict[str, str] = {
     "wrong_target": "distractor", "early_error": "distractor", "late_error": "distractor",
     "correct_reject": "withhold", "false_alarm": "withhold",
     "no_fixation": "no engagement", "no_response": "no engagement", "abort": "no engagement",
+    "left": "no engagement",
     "fixation_break": "breaks", "target_break": "breaks", "catch_break": "breaks", "motion_break": "breaks",
     "blink_break": "breaks",
-    "tracker_lost": "rig", "fault": "rig",
+    "tracker_lost": "rig", "fault": "rig", "animal_changed": "rig",
 }
 
 #: The outcomes that are a right answer (the default of the setting `correct`).
