@@ -16,11 +16,13 @@ an eye the trace reads, so where the eye was at the go is not known) or `"no_sac
 in the window). `share_missing` is their share of the considered trials.
 
 **The rig's reaction time** is from the go to the first `rig_onset_code` at or after it, in the
-trial: two strobed instants of the recording. **It is not the trial line's own `rig_rt_s`** (wl-xcon,
-since 2026-12-25), the rig's online estimate for a live panel, a count of frames that wl-xcon says is
-not the reaction time an analysis reports: nothing here reads that key. Where the two are compared (`rig_onset_code` declared, the go found and the eye seen at
-it), `disagreement` is `"timing"` (both found a saccade, more than `disagree_s` apart), `"none"`
-(both, within it), `"offline_only"`, `"rig_only"` or `"neither"`; a trial not compared has none.
+trial: two strobed instants of the recording. **It is not the trials' own `rig_rt_s`** (wl-xcon's trial
+line since 2026-12-25, the canonical file since its layout 7): the rig's online estimate of the same
+interval, for a live panel, by a count of frames that leaves out a refresh the display missed. The
+recording's instants are the better measure of what the rig did, so nothing here reads that column.
+Where the two are compared (`rig_onset_code` declared, the go found and the eye seen at it),
+`disagreement` is `"timing"` (both found a saccade, more than `disagree_s` apart), `"none"` (both,
+within it), `"offline_only"`, `"rig_only"` or `"neither"`; a trial not compared has none.
 `share_disagree` is timing, offline-only and rig-only over the trials compared, "neither" an
 agreement: both say the animal did not answer in the window.
 
@@ -36,7 +38,7 @@ agreement: both say the animal did not answer in the window.
 - The slope is a least-squares line (`numpy.polyfit`, degree 1) through each level's median, over
   the trials matching `slope_where`, given two levels or more holding a reaction time.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figures are drawn by
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figures are drawn by
 functions that import `figures` when they are called.
 """
 

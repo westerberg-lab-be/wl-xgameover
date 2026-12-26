@@ -210,7 +210,7 @@ def test_a_folder_without_a_rig_record_is_refused(preproc_root, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# The array columns (wl-xonline's ask XE2): the rig record and the NWB tables agree
+# The array columns (wl-xlivefeed's ask XE2): the rig record and the NWB tables agree
 
 ARRAY = ("target_place", "target_direction_deg", "target_eccentricity_deg", "set_size")
 NULLS = dict.fromkeys(ARRAY)
@@ -386,9 +386,9 @@ def test_an_interlude_s_line_is_marked_and_gives_no_setting_or_condition(preproc
     assert (len(slice_.trials), len(slice_.interludes)) == (4, 1)
 
 
-def test_the_rig_s_own_reaction_time_on_a_line_changes_nothing_here(preproc_root, tmp_path):
+def test_the_rig_s_own_reaction_time_on_a_line_is_its_own_column_and_changes_no_other(preproc_root, tmp_path):
     """`rig_rt_s`, the rig's online estimate on a trial's line (wl-xcon, since 2026-12-25; absent where
-    the trial had none): the session reads as without it, so no block can report it as its own."""
+    the trial had none): passed through as it stands, and all else reads as without it."""
     copy = tmp_path / "2026-12-05_01"
     shutil.copytree(REFERENCE_MAC, copy)
     path = copy / "xcon" / "trials.jsonl"
@@ -397,8 +397,10 @@ def test_the_rig_s_own_reaction_time_on_a_line_changes_nothing_here(preproc_root
                             for n, row in enumerate(rows)))
     given = preproc.read_rig_session(copy, "REFERENCE", identifier="mac")
     plain = preproc.read_rig_session(REFERENCE_MAC, "REFERENCE", identifier="mac")
-    assert given.trials.columns == plain.trials.columns and "rig_rt_s" not in given.trials.columns
-    assert given.trials.rows() == plain.trials.rows()
+    assert given.trials.columns == plain.trials.columns
+    assert [row["rig_rt_s"] for row in given.trials.rows()] == [None, 0.2, None, 0.2, None]
+    assert {row["rig_rt_s"] for row in plain.trials.rows()} == {None}
+    assert [row | {"rig_rt_s": None} for row in given.trials.rows()] == plain.trials.rows()
     assert (given.conditions, given.notes) == (plain.conditions, plain.notes)
 
 

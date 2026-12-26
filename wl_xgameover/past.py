@@ -1,6 +1,6 @@
 """The animal's earlier reports on one task: what a block receives, and what flags compare against.
 
-T4 wrote what a block's `run` is handed and what wl-xonline needs live (its ask XE4): `Past`,
+T4 wrote what a block's `run` is handed and what wl-xlivefeed needs live (its ask XE4): `Past`,
 `PastSession` and `Past.empty()`, a past holding no sessions, for a caller with no reports tree. T6
 (the plan's Task 6) reads a reports tree into one (`read_past`) and gives a metric's history
 (`Past.values`).

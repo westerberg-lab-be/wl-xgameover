@@ -56,7 +56,7 @@ first (its W1), so each history reads the reports before it as they now are.
 
 These choices are the plan's and the builder's engineering defaults; none rests on the literature.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figure is drawn by a
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figure is drawn by a
 function that imports it when called.
 """
 

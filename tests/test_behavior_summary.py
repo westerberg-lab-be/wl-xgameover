@@ -567,7 +567,7 @@ def test_the_session_axis_spans_its_first_to_its_last_trial():
 
 
 def test_the_block_imports_first_without_wl_xsavefile_or_matplotlib():
-    """A reader may import the block's module before `blocks` (wl-xonline imports blocks by name):
+    """A reader may import the block's module before `blocks` (wl-xlivefeed imports blocks by name):
     the package reads `blocks` first, so the circle between them closes, and nothing loads
     wl-xsavefile or matplotlib until a figure is drawn."""
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"

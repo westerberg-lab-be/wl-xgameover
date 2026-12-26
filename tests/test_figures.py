@@ -158,7 +158,7 @@ def test_render_png_is_a_png():
 
 def _laid_out_twice():
     """A figure whose first layout, made before its tick labels exist, differs from its second:
-    wl-xonline's XO-008 case, whose second rendering differed from its first."""
+    wl-xlivefeed's XO-008 case, whose second rendering differed from its first."""
     fig, ax = _axes(4.0, 2.6)
     ax.plot([0, 1000, 100000], [0.001, 1, 2])
     ax.set_ylabel("Long y label")

@@ -21,7 +21,7 @@ read from the project's own files is marked UNVERIFIED.
 
 ## Lab packages (checkouts, not installed by `pip install -e .`)
 
-- **wl-xsavefile** (wl-xpreproc until 2026-12-24) — its readers of the rig record and the canonical NWB, pinned at `8d26465b488ee5b92b21abc799f7d3a5f17ce042` (`wl.yaml`). License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-xsavefile, read 2026-12-07.
+- **wl-xsavefile** (wl-xpreproc until 2026-12-24) — its readers of the rig record and the canonical NWB, pinned at `c178b14427961094af4becd75bd733714744fa8e` (`wl.yaml`). License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-xsavefile, read 2026-12-07.
 - **wl-sync** — imported by wl-xsavefile's readers; CI installs it alone at the commit wl-xsavefile's `pyproject.toml` pins. License: Apache-2.0, as GitHub reports for westerberg-lab-be/wl-sync, read 2026-12-06.
 - **wl-xtasks** — each task's analysis declaration. License: Apache-2.0, as GitHub reports, read 2026-12-06.
 - **wl-xcon** — `docs/references/library.bib`, the citation library. License: Apache-2.0; this repository's `LICENSE` is a byte copy of its file (`tests/test_skeleton.py`).

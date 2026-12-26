@@ -312,7 +312,7 @@ def settle(fig: Figure) -> None:
     """Lay `fig` out until its axes stop moving by a thousandth of a pixel (at most
     `SETTLE_PASSES` layouts), put each axes exactly there, and keep that layout: a later drawing
     moves nothing, so every rendering, and the polish check, sees the same figure, however often
-    and after whatever drawing (wl-xonline's XO-008: a figure's first rendering, laid out before its
+    and after whatever drawing (wl-xlivefeed's XO-008: a figure's first rendering, laid out before its
     tick labels existed, differed from its second; and a layout that only nears its fixed point
     moves its marks by a fraction of a pixel at each drawing, which their edges show). A figure is
     settled once, so it is finished before it is first rendered or checked."""

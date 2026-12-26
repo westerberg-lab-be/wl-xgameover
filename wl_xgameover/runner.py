@@ -5,13 +5,13 @@ The plan's "The run". `run` analyzes every task the file records, or only `task`
 1. For each task it finds `tasks/<task>/analysis.toml` in wl-xtasks. With none, the task is
    `no_declaration`; with one the checks refuse, `declaration_refused`, with the lines; with no
    trials left in its selected runs, `no_trials`. None of the three runs a block.
-2. Each block the declaration uses runs through `run_block` (wl-xonline's ask XE5), the one place a
+2. Each block the declaration uses runs through `run_block` (wl-xlivefeed's ask XE5), the one place a
    block's failure is isolated: unmet `needs` and `Skip` give `skipped` with the reason, any other
    exception `failed` with its type and message, the traceback in the block's numbers' notes, and
    the other blocks still run. The traceback names each file from its package (`_where`), never by
    a host's folders, and draws no carets, so a failure reads the same on every host and Python and
    a report carries no one's home folder (the sample trees are committed to this public
-   repository). A block declared `when = "online"` is wl-xonline's and is reported `skipped` here;
+   repository). A block declared `when = "online"` is wl-xlivefeed's and is reported `skipped` here;
    `offline` and `both` run (XE1).
 3. Figures are rendered to PNG (`figures.render_png`, imported when a figure is first drawn, so a
    command that draws nothing never loads matplotlib).
@@ -372,6 +372,7 @@ def _analyze(view: SessionView, slice_: TaskSlice, *, xtasks_root: Path, past_ro
         block = registry[use.name]
         if use.when == "online":
             by_index[index] = BlockEntry(name=block.name, version=block.version, status="skipped",
+                                        # The published samples hold this text, old name and all (XE-023).
                                         reason='when = "online": wl-xonline runs it live, during the session')
             continue
         this = ThisSession(loaded.version, dict(kept) if _runs_last(block) else {}, side=side)

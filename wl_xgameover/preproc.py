@@ -8,7 +8,7 @@ never when this module is imported: wl-xsavefile is a checkout, not an installed
 other module to this, with the parser.
 
 **`open_nwb` is the production entry**, through wl-xsavefile's published reader (`nwb/read.py`,
-its `nwb-reader` artifact), which reads every layout it has a branch for (1 to 6 at the pin) and
+its `nwb-reader` artifact), which reads every layout it has a branch for (1 to 7 at the pin) and
 refuses any other file. Its refusal comes out as `ReadRefused` here, with its own message, so no
 caller names wl-xsavefile's; `nwb_datetime` reads a file's date alone. What the mapping settles:
 
@@ -20,6 +20,9 @@ caller names wl-xsavefile's; `nwb_datetime` reads a file's date alone. What the 
 - **A text column's `''` is a missing value**, and a setting's is read from its JSON text.
 - **The events are the stream's plain codes**: a row whose code introduces a payload (an `Escape`:
   a trial's number, a block's, a run's) is no event of a task, as in `read_rig_session`.
+- **What only a newer layout says is missing in an older file** (layout 7's: a trial's `rig_rt_s`, a
+  run's `software`), and in a newer one whose record does not say it. Both are passed through as
+  they stand, and no block reads either (`reaction_times` says why not the first).
 - **The pupil is wl-xeyes' `pupil_mm`, or the longer axis in each row of the older tracker's files**,
   in camera pixels, relative and unchecked (`PUPIL_AXES`); an axis missing or 0 is no pupil.
 
@@ -69,14 +72,18 @@ PREPROC = "wl_xsavefile"
 XCON = "xcon"
 WORDS = "words.jsonl"
 
+#: `software` is the rig program that ran the run, as JSON text (its name, version, commit, and whether
+#: it ran exactly that commit's files); missing where the record does not say.
 RUN_COLUMNS = ("run_number", "start_s", "stop_s", "task", "task_hash", "task_file", "plan", "config",
-               "config_version", "stop_kind", "marked_bad", "works_run_id")
+               "config_version", "stop_kind", "marked_bad", "works_run_id", "software")
 BLOCK_COLUMNS = ("block_id", "run_number", "block_type", "start_s", "stop_s", "n_trials")
 #: `eased` is 1 where the trial's line names a setting a person's live change eased (wl-xcon's C3;
 #: the rig leaves such a trial out of its bar to move up), else 0, a line that does not say too.
+#: `rig_rt_s` is the rig's own online estimate of the reaction time, by its count of frames; missing
+#: where the trial had none or the record does not say.
 TRIAL_COLUMNS = ("trial_id", "run_number", "block_id", "block_type", "start_s", "stop_s", "outcome", "rig_outcome",
-                 "trial_kind", "stepped", "condition", "fluid_ml", "shaping", "eased", session.INTERLUDE,
-                 *session.ARRAY_COLUMNS)
+                 "trial_kind", "stepped", "condition", "fluid_ml", "shaping", "eased", "rig_rt_s",
+                 session.INTERLUDE, *session.ARRAY_COLUMNS)
 #: The training records' columns. `run_number` is the session's run the row names (wl-xcon's run
 #: index, read as each trial's is), -1 for none; a change's `kind` and `change` (the act it belongs
 #: to, None where not recorded) are read from its stored line by wl-xsavefile's `change_fields`, under
@@ -155,7 +162,12 @@ def _named(table: Mapping[str, np.ndarray], columns: tuple[str, ...]) -> Table:
 
 
 def _nwb_runs(runs: Mapping[str, np.ndarray]) -> Table:
-    return _named(runs, RUN_COLUMNS)
+    held = _named(runs, RUN_COLUMNS)
+    if "software" not in runs:
+        return held
+    # Read and written again, so a file's text and a record's object are one text, and `null` is missing.
+    return Table({**{name: held[name] for name in held.columns},
+                  "software": [session.as_held(value) for value in _json(runs["software"])]})
 
 
 def _nwb_trials(held) -> tuple[Table, list[str]]:
@@ -180,6 +192,7 @@ def _nwb_trials(held) -> tuple[Table, list[str]]:
         "condition": trials["condition"].astype(object), "fluid_ml": fluid,
         "shaping": _optional(trials, "shaping", n),
         "eased": np.array([value is not None for value in _optional(trials, "eased", n)], dtype=np.int64),
+        "rig_rt_s": _optional(trials, "rig_rt_s", n),
         session.INTERLUDE: _optional(trials, session.INTERLUDE, n), "trial_number": trials["trial_id"],
     }
     arrays = nwb_array_columns(trials["trial_id"], _rows(held.stimuli), _rows(held.stimulus_objects))
@@ -455,7 +468,8 @@ def read_rig_session(session_dir: Path, subject: str, *, identifier: str) -> Ses
         [{"run_number": run.number, "start_s": runs_measured.get(run.number, (None,) * 3)[0],
           "stop_s": runs_measured.get(run.number, (None,) * 3)[2], "task": run.task, "task_hash": run.task_hash,
           "task_file": run.task_file, "plan": run.plan, "config": run.config, "config_version": run.config_version,
-          "stop_kind": run.stop_kind, "marked_bad": False, "works_run_id": None} for run in rig_runs.runs],
+          "stop_kind": run.stop_kind, "marked_bad": False, "works_run_id": None,
+          "software": session.as_held(run.software)} for run in rig_runs.runs],
         columns=RUN_COLUMNS)
 
     timed = {trial.trial_id: trial for trial in reversed(assembly.trials)}
@@ -471,6 +485,7 @@ def read_rig_session(session_dir: Path, subject: str, *, identifier: str) -> Ses
                      "outcome": trial.outcome, "rig_outcome": trial.outcome, "trial_kind": trial.trial_kind,
                      "stepped": -1 if trial.stepped is None else int(trial.stepped), "condition": trial.condition,
                      "fluid_ml": trial.fluid_ml, "shaping": trial.shaping, "eased": int(bool(trial.eased)),
+                     "rig_rt_s": trial.rig_rt_s,
                      session.INTERLUDE: trial.interlude,
                      "trial_number": trial.number,
                      **_rig_array(trial.stimuli, says_drawn)})

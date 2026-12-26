@@ -569,7 +569,7 @@ def test_without_a_renderer_figures_are_rendered_to_png(tmp_path):
 
 
 def test_run_block_isolates_one_block(tmp_path):
-    """wl-xonline's ask XE5: one block, isolated as the runner isolates it, never raising."""
+    """wl-xlivefeed's ask XE5: one block, isolated as the runner isolates it, never raising."""
     task = _view().for_task("sim_task")
     entry, numbers, figures = runner.run_block(Crasher, task, {}, Past.empty())
     assert (entry.name, entry.version, entry.status, figures) == ("test_crash", 1, "failed", ())

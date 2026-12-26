@@ -92,7 +92,7 @@ its JSON text) would otherwise label its group with that whole text. The rule:
 Each grouped table keeps the key's full value in its key columns and the label beside them, as
 `group_label`, so a reader that needs the whole value still has it.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4: `blocks` imports it to
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4: `blocks` imports it to
 register it): the figures are drawn by functions that import `figures` when they are called.
 """
 
