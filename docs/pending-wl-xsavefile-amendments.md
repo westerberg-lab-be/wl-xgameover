@@ -26,7 +26,7 @@ preprocessing or the record.
 
 ## P1. A published NWB reader
 
-**Status:** sent 2026-12-06; delivered 2026-12-09 on wl-xpreproc main f2cec1a (`wl_xpreproc/nwb/read.py`: `layout_of`, `read_identity`, `read_session`, `read_series`; layout 1 only; anything unstamped raises `ReadRefused`). Published as `nwb-reader`, with `nwb-session` provisional. **Used since 2026-12-25** by `preproc.open_nwb`, on layouts 1 to 6 (its main 8d26465b).
+**Status:** sent 2026-12-06; delivered 2026-12-09 on wl-xpreproc main f2cec1a (`wl_xpreproc/nwb/read.py`: `layout_of`, `read_identity`, `read_session`, `read_series`; layout 1 only; anything unstamped raises `ReadRefused`). Published as `nwb-reader`, with `nwb-session` provisional. **Used since 2026-12-25** by `preproc.open_nwb`, on layouts 1 to 7 (its main c178b144).
 
 **What is asked.** A module that opens a canonical NWB file and returns plain data, for example
 `wl_preproc/nwb/read.py`. It should be importable without DataJoint, spikeinterface or numba, and published in

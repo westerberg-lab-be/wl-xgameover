@@ -17,7 +17,7 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
   `eye_dynamics` and `history`. The runner judges the expectations, flags the watched metrics
   against the animal's past, and writes `<subject>/<identifier>/` (`wl_xgameover/report.py`; the
   schemas in `docs/schemas/`).
-- **What it reads**: wl-xsavefile's canonical NWB files, layouts 1 to 6, through that package's own
+- **What it reads**: wl-xsavefile's canonical NWB files, layouts 1 to 7, through that package's own
   reader (`preproc.open_nwb`), tested on each of its frozen files (`tests/test_nwb_files.py`). A file
   the reader refuses is exit 5 and one line on stderr, which wl-xsavefile matches word for word. Rig
   records (`preproc.read_rig_session`) are for tests and samples. Interlude trials are held apart

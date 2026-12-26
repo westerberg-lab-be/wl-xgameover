@@ -225,6 +225,17 @@ def test_disagreement_kinds():
     assert [row["disagreement"] for row in _run(edge).tables["per_trial"].rows()] == ["none", "none", "timing"]
 
 
+def test_the_rig_s_time_is_the_recording_s_not_the_estimate_on_the_trial():
+    """The trials' own `rig_rt_s` is the rig's online count of frames, with a missed refresh not in it:
+    neither shown as the rig's time nor compared, whatever it says."""
+    task = _rts([0.25, 0.25], rig=[0.25, None])
+    estimated = dataclasses.replace(task, trials=Table.from_rows(
+        [{**row, "rig_rt_s": 0.1} for row in task.trials.rows()]))
+    rows = _run(estimated).tables["per_trial"].rows()
+    assert rows == _run(task).tables["per_trial"].rows()
+    assert [(row["rig_rt_s"], row["disagreement"]) for row in rows] == [(0.25, "none"), (None, "offline_only")]
+
+
 def test_neither_is_an_agreement_and_an_uncompared_trial_has_no_kind():
     trials = [SimTrial("correct"), SimTrial("correct", go_s=None, rig_rt_s=0.2), SimTrial("correct", rig_rt_s=0.2)]
     task = _session(trials, [_saccade(3, 0.2)])

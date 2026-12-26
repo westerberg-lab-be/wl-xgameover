@@ -3,7 +3,7 @@
 The files are wl-xsavefile's `docs/fixtures/nwb/v<layout>/<case>/`, one `.nwb` with the
 `expected.json` its own reader gave when it was frozen, and never edited. Every layout its reader
 accepts has a folder, and every file in every one is read here, so a layout this package cannot
-read fails here. Four cases are grafted from wl-xcon sessions and hold the rig's record beside the
+read fails here. Five cases are grafted from wl-xcon sessions and hold the rig's record beside the
 file: the two paths, the file and the record, are held to one answer on them.
 
 CI requires the checkout (`WLXGO_REQUIRE_XSAVEFILE`), so none of this is skipped there."""
@@ -29,10 +29,10 @@ from wl_xgameover.session_stats import SessionStats
 CASES = {
     1: ("demo", "eye", "fuzz-blfo8er8", "fuzz-dmpt52j8", "fuzz-mqar0dl2", "reference", "reference-replaced",
         "two-montages-m1", "two-montages-m2"),
-    2: ("kiosk-day",), 3: ("xeyes",), 4: ("xeyes-relabelled",), 5: ("rewards",), 6: ("eye-maps",)}
+    2: ("kiosk-day",), 3: ("xeyes",), 4: ("xeyes-relabelled",), 5: ("rewards",), 6: ("eye-maps",), 7: ("tokens",)}
 ALL = [(layout, case) for layout, cases in CASES.items() for case in cases]
 #: The cases grafted from a wl-xcon session, whose record is beside the file.
-GRAFTED = ("fuzz-blfo8er8", "fuzz-dmpt52j8", "fuzz-mqar0dl2", "reference")
+GRAFTED = ((1, "fuzz-blfo8er8"), (1, "fuzz-dmpt52j8"), (1, "fuzz-mqar0dl2"), (1, "reference"), (7, "tokens"))
 
 
 @pytest.fixture(scope="module")
@@ -147,12 +147,12 @@ def _close(own: list, other: list, name: str) -> None:
         assert a == b or a == pytest.approx(b, abs=1e-6), name
 
 
-@pytest.mark.parametrize("case", GRAFTED)
-def test_the_file_and_the_rig_s_record_give_one_view(frozen, case):
+@pytest.mark.parametrize("layout, case", GRAFTED)
+def test_the_file_and_the_rig_s_record_give_one_view(frozen, layout, case):
     """Everything but the instants, which the file has from the recording's clock and the record from
     the rig's, and what each alone knows (wl.works' run ids; the rig's own row numbers)."""
-    file = preproc.open_nwb(_file(frozen, 1, case))
-    record = preproc.read_rig_session(frozen / "v1" / case / "inputs", file.identity.subject, identifier="record")
+    file = preproc.open_nwb(_file(frozen, layout, case))
+    record = preproc.read_rig_session(frozen / f"v{layout}" / case / "inputs", file.identity.subject, identifier="record")
     assert file.trials.columns == record.trials.columns
     for name in file.trials.columns:
         if name not in ("start_s", "stop_s"):
@@ -177,6 +177,51 @@ def test_the_file_and_the_rig_s_record_give_one_view(frozen, case):
         assert names
         for name in names:
             assert _plain(own.setting(name)) == _plain(other.setting(name)), name
+
+
+def test_layout_7_says_the_rig_s_own_reaction_time_and_each_run_s_program(frozen):
+    """`tokens`: 23 trials in three runs. Held to the record's own lines, read here as JSON."""
+    view = preproc.open_nwb(_file(frozen, 7, "tokens"))
+    record = frozen / "v7" / "tokens" / "inputs" / "xcon"
+    lines = {row["trial_number"]: row.get("rig_rt_s") for row in map(
+        json.loads, (record / "trials.jsonl").read_text(encoding="utf-8").splitlines())}
+    assert len(lines) == 23 and 0 < sum(value is not None for value in lines.values()) < 23
+    assert {row["trial_id"]: row["rig_rt_s"] for row in view.trials.rows()} == lines
+    started = [row["software"] for row in map(json.loads, (record / "runs.jsonl").read_text(encoding="utf-8").splitlines())
+               if "software" in row]
+    assert len(started) == 3 and [json.loads(text) for text in view.runs["software"]] == started
+
+
+@pytest.mark.parametrize("layout, case", [(layout, case) for layout, case in ALL if layout < 7])
+def test_a_file_from_before_layout_7_does_not_know_either(frozen, layout, case):
+    view = preproc.open_nwb(_file(frozen, layout, case))
+    assert {row["rig_rt_s"] for row in view.trials.rows()} == {None}
+    assert {row["software"] for row in view.runs.rows()} == {None}
+
+
+def test_a_program_the_file_calls_unknown_is_missing(frozen, monkeypatch):
+    path = _file(frozen, 7, "tokens")
+    runs = dict(preproc._reader("nwb.read").read_session(path).runs)
+    runs["software"] = np.array(["", "null", '{"name": "wl-xcon", "clean": null}'])
+    assert _read_as(monkeypatch, path, runs=runs).runs["software"].tolist() == [
+        None, None, '{"clean": null, "name": "wl-xcon"}']
+
+
+def test_a_newer_layout_than_the_reader_knows_is_refused(frozen, tmp_path, capsys):
+    """The newest file with the next number written in it: refused by name, and nothing written."""
+    import shutil
+
+    import h5py
+
+    path = tmp_path / "newer.nwb"
+    shutil.copy(_file(frozen, max(CASES), CASES[max(CASES)][0]), path)
+    with h5py.File(path, "r+") as handle:
+        layout = handle["/processing/wl_xsavefile/file_identity/layout"]
+        layout[...] = max(CASES) + 1
+    with pytest.raises(preproc.ReadRefused, match=f"layout {max(CASES) + 1}"):
+        preproc.open_nwb(path)
+    assert cli.main(["run", "--nwb", str(path), "--xtasks", str(tmp_path), "--reports", str(tmp_path / "reports")]) == 5
+    assert "the reader refused" in capsys.readouterr().err and not (tmp_path / "reports").exists()
 
 
 def _plain(values: np.ndarray) -> list:

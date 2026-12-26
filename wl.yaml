@@ -22,7 +22,7 @@ summary: >-
 status:
   phase: >-
     Build 1 done: the behavior blocks run on
-    wl-xsavefile's canonical NWB files (its layouts 1 to 6) and on rig-record
+    wl-xsavefile's canonical NWB files (its layouts 1 to 7) and on rig-record
     sessions; the neural blocks are gated. This block is kept short on
     purpose; where the build is lives in docs/CHECKPOINT.md.
   next: >-
@@ -57,14 +57,14 @@ third_party:
 
 requires:
   - name: wl-xsavefile
-    pinned_at: 8d26465b488ee5b92b21abc799f7d3a5f17ce042
+    pinned_at: c178b14427961094af4becd75bd733714744fa8e
     for: its readers of the rig record and the canonical NWB
     why: >-
       Its readers are imported in exactly one module (`wl_xgameover/preproc.py`)
       and tested against the commit pinned here, which CI checks out; a
       moving reference would let a change in wl-xsavefile turn this package's
       results without anything here changing. Pinned at its main of
-      2026-12-24, after its rename from wl-xpreproc and with NWB layout 6.
+      2026-12-25, with NWB layout 7.
   - name: wl-xtasks
     for: each task's analysis declaration; each report records the commit read
     why: >-
