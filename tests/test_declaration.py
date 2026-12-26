@@ -5,9 +5,9 @@ passes its own registry of two stub blocks: `stub_summary`, which needs trials o
 which needs events too. A declaration fixture is placed at `tasks/<its task>/analysis.toml` under a
 temporary wl-xtasks root before it is loaded, as wl-xtasks holds it.
 
-wl-xonline's asks are built here: XE1, `BlockUse.when` (online, offline or both; a live block needs
+wl-xlivefeed's asks are built here: XE1, `BlockUse.when` (online, offline or both; a live block needs
 trials only), and XE6, `library_keys=None` skipping the citation check and nothing else
-(wl-xonline's `docs/pending-wl-xgameover-amendments.md`).
+(wl-xlivefeed's `docs/pending-wl-xgameover-amendments.md`).
 """
 
 from __future__ import annotations
@@ -313,8 +313,8 @@ def test_every_problem_is_reported_at_once(tmp_path):
 def test_a_live_block_needs_trials_only(tmp_path, when):
     text = FULL.replace('[blocks.settings]\ngo_code', f'when = "{when}"\n[blocks.settings]\ngo_code')
     assert refusal(tmp_path, text) == [
-        "blocks[1].when: no live source carries events (wl-xonline phase 2)",
-        "blocks[1].when: no live source carries eye_events (wl-xonline phase 2)"]
+        "blocks[1].when: no live source carries events (wl-xlivefeed phase 2)",
+        "blocks[1].when: no live source carries eye_events (wl-xlivefeed phase 2)"]
 
 
 @pytest.mark.parametrize("when", ["online", "offline", "both"])

@@ -6,7 +6,7 @@ The plan is `docs/superpowers/plans/2026-12-06-wl-xeval.md`; the design,
 **`blocks` is imported here, first**, so that importing any module of the package (a block's own
 included) reads `blocks` before any block module: `blocks` registers each block at its end, and
 each block module imports `blocks`' names (`wl_xgameover/blocks.py`'s docstring). Neither wl-xsavefile
-nor matplotlib is loaded by it (wl-xonline's ask XE4).
+nor matplotlib is loaded by it (wl-xlivefeed's ask XE4).
 """
 
 __version__ = "0.0.1"

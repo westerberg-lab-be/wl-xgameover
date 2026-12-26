@@ -7,8 +7,8 @@ the pydantic models below (`extra="forbid"`: a key the format does not have is r
 ignored), then held to `check`. `load` raises `DeclarationError` with one line per problem, each
 starting with the field it is about, and every problem is reported at once.
 
-**When a block runs** (wl-xonline's ask XE1). `BlockUse.when` is `"offline"` (the default: after
-wl-xsavefile, by wl-xgameover's runner), `"online"` (live, by wl-xonline, during the session) or `"both"`.
+**When a block runs** (wl-xlivefeed's ask XE1). `BlockUse.when` is `"offline"` (the default: after
+wl-xsavefile, by wl-xgameover's runner), `"online"` (live, by wl-xlivefeed, during the session) or `"both"`.
 A live line carries the trial's record and nothing else, so a block run `online` or `both` may need
 `"trials"` only; `check` refuses one that needs more. `when` is content, so it moves the version.
 
@@ -259,7 +259,7 @@ def _block_lines(field: str, use: BlockUse, used: dict[str, type], registry: Map
     except ValidationError as error:
         lines += [f"{field}.settings.{line}" for line in _validation_lines(error)]
     if use.when != "offline":
-        lines += [f"{field}.when: no live source carries {need} (wl-xonline phase 2)"
+        lines += [f"{field}.when: no live source carries {need} (wl-xlivefeed phase 2)"
                   for need in sorted(block.needs - LIVE_NEEDS)]
     return lines
 

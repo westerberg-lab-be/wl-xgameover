@@ -132,6 +132,8 @@ def test_an_error_prints_no_commit_and_is_no_success(repo, monkeypatch, capsys):
     def down(path):
         raise RuntimeError("HTTP 403")
 
+    _commit(repo, "a.py", "1\n")
+    monkeypatch.chdir(repo)
     monkeypatch.setattr(judged_base, "gh_api", down)
     with pytest.raises(RuntimeError):
         judged_base.main([REPO])

@@ -1,5 +1,5 @@
 """The block `outcome_grid`: how the trials ended in each cell of a grid, by default each condition
-crossed with the array's target place (wl-xonline's ask XE3; the PI's pop-out example of
+crossed with the array's target place (wl-xlivefeed's ask XE3; the PI's pop-out example of
 2026-12-06, "outcomes by target position and condition").
 
 **One cell for each combination of the `by` columns' values the trials hold**, a missing value
@@ -19,7 +19,7 @@ counts each in its `n_<outcome>` and in `n_answered`, and none in its percent co
 **A trial without the rig's own outcome is not scored** (an engineering default, stated in
 `session`): its cell counts it in `n` and in `n_strobed_<outcome>`, and in no answer.
 
-**It needs the trials alone**, so a declaration may run it `online` or `both` (XE1): wl-xonline
+**It needs the trials alone**, so a declaration may run it `online` or `both` (XE1): wl-xlivefeed
 runs it live on the trials seen so far, through `runner.run_block`, and wl-xgameover offline. A key
 column of whole numbers with gaps (the target place, which a trial without one leaves missing) is
 written in whole numbers, not as floats.

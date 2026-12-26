@@ -44,7 +44,7 @@ decision EYE-19, the PI's); `micro_labels`, wl-xsavefile's label; `by`, `pupil_b
 (`CI_Z`, the normal approximation) are engineering defaults, not measurements; showing a 95% interval,
 and the band's fill, are the lab's style (wl-style's BRAND.md section 4).
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figures are drawn by
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figures are drawn by
 functions that import `figures` when they are called.
 """
 

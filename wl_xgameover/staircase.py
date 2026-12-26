@@ -86,7 +86,7 @@ level; the two differ only where a special kind sets the setting itself.
 in `variables` that is not one of `stages`, and a stepped stage whose setting is missing or is
 text, give a note and no values.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figures are drawn by
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figures are drawn by
 functions that import `figures` when they are called.
 """
 

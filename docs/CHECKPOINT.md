@@ -4,7 +4,7 @@ Rewritten in place at the end of every session; what moved is in `git log`.
 
 ## Where the build is (2026-12-25)
 
-**Build 1 is done and ready to merge: T0 to T14 of the plan, with wl-xonline's XE1 to XE6.** The
+**Build 1 is done and merged (2026-12-25): T0 to T14 of the plan, with wl-xlivefeed's XE1 to XE6.** The
 package was wl-xeval until 2026-12-25: `wl_xgameover`, `wlxgo` and `WLXGO_` are the names now, the
 dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
 
@@ -38,22 +38,23 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
   them on every outcome, which a test holds to wl-xcon's own code.
 - **The sample trees for wl.works**: `docs/fixtures/reports/`, written by `tools/sample_reports.py`
   and held to it by `tests/test_samples.py`. Published in `wl.yaml` as `analysis-report-samples`.
+- **What layout 7 added is passed through and read by no block**: a trial's `rig_rt_s` and a run's `software`
+  (`preproc.py`). `reaction_times` compares the offline time with the recording's strobed instants (its docstring).
+- **CI's mutation check sweeps from the last commit whose own check passed** (`tools/judged_base.py`,
+  `docs/pitfalls.md` P11), and every module where there is none, so the first push after 2026-12-25 sweeps all.
 - **The rules a session needs** are in `CLAUDE.md` and `docs/pitfalls.md`: run the suite against a
   checkout of wl-xsavefile's pin; every figure is held to `figures.polish_problems`; the fixtures
   and the samples carry no home folder and no name.
 
 ## What is next
 
-1. CI on this branch, every job read to its end; then the merge.
-2. Right after the merge, the GitHub repository is renamed to `wl-xgameover`, and wl-orchestrator's
-   registry follows with the new slug and remote and `active` (XE-015).
-3. wl-xsavefile's behaviour job takes the new names (below); wl.works builds its readers against the
-   sample trees (its 18a-2).
+1. The branch `layout-7`: its review and CI, then the merge; wl-xlivefeed pins it.
+2. wl-orchestrator's registry follows the new slug and remote, and `active` (XE-015).
+3. wl.works builds its readers against the sample trees (its 18a-2).
 
 ## Open with other repositories
 
-- **wl-xsavefile**: its behaviour job still calls `wlxe`, matches `wlxe run: the reader refused ` and
-  clones wl-xeval; each takes its new name (`wlxgo`, wl-xgameover) before it can run this package.
+- **wl-xsavefile**: its behaviour job runs `wlxgo` from wl-xgameover since its merge `88af14a9`.
   P1, P2, P3 and P5 are answered; P4 (phase 2) waits on it (`docs/pending-wl-xsavefile-amendments.md`).
   To tell it: `wlxgo run --past-from DIR` exists; a side report says `side` in its manifest, marks its
   history partial and raises no flags (the PI, 2026-12-07).
@@ -65,7 +66,7 @@ dated plan, spec and asks keep the old ones, and the backlog's IDs stay XE.
   `behavior_summary` has `n_scored`, which each `share_` is over; an outcome may be `strobed_<outcome>`,
   whose `share` is null; `blocks.json` has a need `rig_outcomes`; a metric's unit is read from `numbers.json`, not from `blocks.json`, since a
   file may decide it, and one named in `session_only` is never drawn across sessions; the manifest has `side`, and `history`'s `series` table `partial`.
-- **wl-xonline**: a block's `needs` may hold `rig_outcomes`, which a live line carries
+- **wl-xlivefeed**: a block's `needs` may hold `rig_outcomes`, which a live line carries
   (`declaration.LIVE_NEEDS`); `run_block` adds the note on unscored trials itself.
 - **wl-xtasks**: X1 and X2 (`docs/pending-wl-xtasks-amendments.md`). Its pop-out declaration's
   comments still say that the rig ignores a break on a catch trial.

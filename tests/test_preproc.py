@@ -210,7 +210,7 @@ def test_a_folder_without_a_rig_record_is_refused(preproc_root, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# The array columns (wl-xonline's ask XE2): the rig record and the NWB tables agree
+# The array columns (wl-xlivefeed's ask XE2): the rig record and the NWB tables agree
 
 ARRAY = ("target_place", "target_direction_deg", "target_eccentricity_deg", "set_size")
 NULLS = dict.fromkeys(ARRAY)

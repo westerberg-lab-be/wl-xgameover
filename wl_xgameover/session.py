@@ -65,7 +65,7 @@ def is_name(text: object) -> bool:
     return isinstance(text, str) and NAME_MIN <= len(text) <= NAME_MAX and NAME_RULE.fullmatch(text) is not None
 
 #: Where a view came from: a canonical NWB file (production), a rig record read through
-#: wl-xsavefile's readers (tests and sample reports), `sim.py`, or wl-xonline's live stream of the
+#: wl-xsavefile's readers (tests and sample reports), `sim.py`, or wl-xlivefeed's live stream of the
 #: rig's trial lines (its ask XE4). A live view cannot know `session_datetime` (when its lines
 #: carry no date), `rig`, `montage_id`, `activation_id` or `supersedes_activation_id`; each is
 #: None there, and `report.ReportManifest` accepts None for each.
@@ -90,7 +90,7 @@ class Identity:
     synthetic: tuple[str, ...] = ()
 
 
-#: The trial's array, as columns of the trials table (wl-xonline's ask XE2), after the record's own
+#: The trial's array, as columns of the trials table (wl-xlivefeed's ask XE2), after the record's own
 #: columns on every path (the rig record, the NWB, `sim.py`, the live stream):
 #: - `trial_number`: the line's own, counted from 1 across the session (the trial's `trial_id`), so a
 #:   live row and an offline row join on it;

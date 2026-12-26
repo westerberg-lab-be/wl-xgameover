@@ -131,7 +131,7 @@ def test_tables_figures_and_notes_are_checked():
 
 
 def test_the_public_pieces_import_without_wl_xsavefile():
-    """wl-xonline's ask XE4: the live PC holds no wl-xsavefile. With its import made impossible, the
+    """wl-xlivefeed's ask XE4: the live PC holds no wl-xsavefile. With its import made impossible, the
     session model, the declaration, the blocks, the past, the report and the runner all import, and
     neither wl-xsavefile nor matplotlib is loaded."""
     code = ("import sys\nsys.modules['wl_xsavefile'] = sys.modules['wl_xpreproc'] = sys.modules['wl_preproc'] = None\n"

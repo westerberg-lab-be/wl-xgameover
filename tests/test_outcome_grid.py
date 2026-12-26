@@ -1,6 +1,6 @@
-"""The `outcome_grid` block (wl-xonline's ask XE3): each way the trials ended, by condition and by
+"""The `outcome_grid` block (wl-xlivefeed's ask XE3): each way the trials ended, by condition and by
 the array's target place, and percent correct in each cell, with `behavior_summary`'s meaning of
-correct. wl-xonline's first live block, so it needs the trials alone and may be declared `online`
+correct. wl-xlivefeed's first live block, so it needs the trials alone and may be declared `online`
 or `both`."""
 
 from __future__ import annotations
@@ -169,7 +169,7 @@ def test_the_groups_are_a_setting_and_a_missing_column_is_named():
 
 
 def test_numbers_build_up_trial_by_trial():
-    """wl-xonline runs the block on a growing slice after every few lines: after line k, n_trials is
+    """wl-xlivefeed runs the block on a growing slice after every few lines: after line k, n_trials is
     k, through `runner.run_block`, the one place a block's failure is isolated."""
     outcomes = ["correct", "wrong_target", "abort", "no_fixation", "correct"]
     trials = [_trial(outcomes[k % 5], ("alone", "crowd")[k % 2], k % 3) for k in range(30)]

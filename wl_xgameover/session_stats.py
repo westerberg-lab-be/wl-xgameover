@@ -50,7 +50,7 @@ bins between runs show as empty. `bin_start_s` is each bin's start, in seconds f
 with no start time is left out of the bins, with a note. `bin_s`, five minutes, is the builder's
 default.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figure is drawn by a
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figure is drawn by a
 function that imports `figures` when it is called.
 """
 

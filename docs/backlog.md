@@ -15,7 +15,7 @@ No ` — ` inside a field. Link a section, not a file, where one exists. `tests/
 
 **Finding one.** Grep the ID, a block, a repository (`wl-xsavefile`) or a file. The sections: brainstorms the PI asked to have later; features no plan covers yet; defects and review findings deliberately not fixed; debt; anything that needs the rig or other hardware; and asks of, or waits on, other repositories.
 
-**Next free ID: XE-023.**
+**Next free ID: XE-024.**
 
 ## Brainstorms queued for the PI
 
@@ -34,6 +34,7 @@ No ` — ` inside a field. Link a section, not a file, where one exists. `tests/
 - **XE-009** The sample trees' figures are compared by their pixels only under the matplotlib that drew them (`RENDERED.json`), and by their sizes alone under any other, so CI on another matplotlib checks less than a host on the same one. — 2026-12-07, [the plan's Task 14](superpowers/plans/2026-12-06-wl-xeval.md#task-14-sample-report-trees-for-wlworks-and-the-build-closed) — waits on: nothing
 - **XE-010** The fixtures test bans the PI's short first name as a literal; match a person by the role rule alone, as the ledger of build 1 suggested. — 2026-12-06, [the fixtures test](../tests/test_fixtures.py) — waits on: nothing
 - **XE-011** The pupil baseline's basis is an engineering default; Mathôt et al. 2018 (Behavior Research Methods) is the usual source, UNVERIFIED and not in `library.bib`: verify it and add it to the lab's library. — 2026-12-06, [the plan's Task 11](superpowers/plans/2026-12-06-wl-xeval.md#task-11-block-eye_dynamics) — waits on: nothing
+- **XE-023** The reason an `online` block is skipped still names wl-xonline (`runner.py`, `tools/sample_reports.py`), since the published sample trees hold the text; say wl-xlivefeed when they are next regenerated. — 2026-12-25, [the samples' README](fixtures/reports/README.md) — waits on: the next regeneration (XE-013)
 
 ## Needs the rig
 

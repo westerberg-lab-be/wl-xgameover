@@ -38,7 +38,7 @@ agreement: both say the animal did not answer in the window.
 - The slope is a least-squares line (`numpy.polyfit`, degree 1) through each level's median, over
   the trials matching `slope_where`, given two levels or more holding a reaction time.
 
-**Importing this module loads no matplotlib** (wl-xonline's ask XE4): the figures are drawn by
+**Importing this module loads no matplotlib** (wl-xlivefeed's ask XE4): the figures are drawn by
 functions that import `figures` when they are called.
 """
 

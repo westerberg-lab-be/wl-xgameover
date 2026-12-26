@@ -1,4 +1,4 @@
-"""The animal's past: `Past.empty()` (wl-xonline's ask XE4), `Past.sessions`, `Past.values`, and
+"""The animal's past: `Past.empty()` (wl-xlivefeed's ask XE4), `Past.sessions`, `Past.values`, and
 `read_past`, which reads the reports tree the runner wrote. Reports are written by `runner.run`
 itself, so each test reads what a run really leaves (the path, not the piece)."""
 
