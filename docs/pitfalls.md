@@ -92,3 +92,14 @@ exactly there, and keeps that layout; `render_png` and `polish_problems` both se
 figure is settled once**: draw everything before it is first rendered or checked, since a title
 added afterwards gets no room. What is kept is each axes' room from the layout, not the box a fixed
 aspect (`imshow`) shrinks it to inside that room, which drawing redoes the same way (T12, 2026-12-06).
+
+## P11. A check of "what changed since the last push" forgets a push whose check failed
+
+Until 2026-12-25 a push's mutation check swept what changed since the push before it
+(`github.event.before`). When that push's check had failed or was canceled, the next push passed over
+its changes and went green (XE-022). It sweeps now from the last commit whose own check passed, which
+the job `mutation-judged-<commit>` names (`tools/judged_base.py`), and every module where there is none
+or it can't be told. **The base is found once a run**, in a job of its own: parts that each looked it
+up could cut two different lists, and a function could fall in no part. A gate that reads git's list of
+changed files also asks for it with `--no-renames`: a moved file is otherwise named by its new path
+alone, and a test file moved away from its module left the module unswept.

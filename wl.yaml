@@ -170,7 +170,7 @@ tools:
     forked_from:
       package: wl-xcon
       at: tools/mutate.py
-      commit: 293a66e185923432cefc4b3f440ddac915c708b1
+      commit: 134c6cc4df492e4619db8641059ab8b5a3c09903
 
   - name: mutation-gate
     at: tools/mutation_gate.py
@@ -181,7 +181,7 @@ tools:
     forked_from:
       package: wl-xcon
       at: tools/mutation_gate.py
-      commit: 293a66e185923432cefc4b3f440ddac915c708b1
+      commit: 134c6cc4df492e4619db8641059ab8b5a3c09903
 
   - name: suite-progress
     at: tools/suite_progress/
@@ -192,4 +192,13 @@ tools:
     forked_from:
       package: wl-xcon
       at: tools/suite_progress/
-      commit: 293a66e185923432cefc4b3f440ddac915c708b1
+      commit: 134c6cc4df492e4619db8641059ab8b5a3c09903
+
+  - name: judged-base
+    at: tools/judged_base.py
+    topics: [testing, mutation, ci]
+    what: >-
+      Prints the last commit whose mutation check passed, which CI sweeps a
+      push from, so a failed push's changes are swept with the next one.
+      wl-xcon's tools/sweep_passed.py asks a like question; the code is this
+      repository's own.

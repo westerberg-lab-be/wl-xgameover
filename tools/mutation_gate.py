@@ -4,7 +4,7 @@
 The full sweep re-runs the whole suite once per function -- twenty-nine modules and
 566 functions on 2026-09-30 -- and it grows with every module and every test. This
 selects the subset a change can actually have affected, so a push pays for what it
-touched. **The full sweep still runs nightly** (`.github/workflows/ci.yml`), and
+touched. **The full sweep still runs once a month** (`.github/workflows/ci.yml`), and
 that is not decoration: see "What this can miss", below.
 
 **`--shard K/N` cuts by function, not by module (PI, 2026-09-30).** The selected
@@ -35,7 +35,7 @@ a list that is wrong.
 a module *and* the tests that cover it. Selecting on changed files catches the two
 common cases -- the module changed, or its own test file changed -- and misses one:
 deleting or weakening a test in `test_a.py` that happened to be the only thing
-covering a function in `b.py`. Nothing in a diff makes that visible, so the nightly
+covering a function in `b.py`. Nothing in a diff makes that visible, so the monthly
 full sweep is what catches it. Anything structural (`conftest.py` and the shared
 test helpers beside it, `mutate.py` and its progress plugin, `pyproject.toml`, `tasks/`) escalates to a full
 sweep here rather than being reasoned about, because those change what every test
@@ -80,6 +80,13 @@ ROOT = Path(__file__).resolve().parents[1]
 #: the docstrings name `wl_xgameover/`; temporary names start `wlxgo`. `SWEEP_WEIGHTS` still names
 #: wl-xcon's path, which this repository does not hold: `--by-time` refuses until wl-xgameover measures
 #: its own weights (`tools/sweep_weights.py`, not copied).
+#: Reconciled with wl-xcon's `origin/main` at 134c6cc4df492e4619db8641059ab8b5a3c09903 (2026-12-25).
+#: Taken: `changed_files` names both paths of a moved file (a test file moved away from its module
+#: had left the module unswept, and the gate passed), and `select` names every shared file it does
+#: not escalate on, and the full sweep as monthly. Not taken: cutting a changed module to its
+#: changed functions (`narrow`), since a change outside every function would then sweep nothing until
+#: the monthly sweep; maps shared between jobs (`--map`, `--reuse-map`), which only save time; and the
+#: estimates beside `SWEEP_WEIGHTS`.
 #: The comments' history (XC- items, CI runs, dates) is wl-xcon's, kept as the reasons the code
 #: is as it is. A fix made there is not made here unless it is copied.
 PACKAGE = "wl_xgameover"
@@ -195,18 +202,17 @@ def undeclared() -> set[str]:
 def select(changed: list[str], *, changed_only: bool = False) -> tuple[list[str], str]:
     """(modules to mutate, why). Pure, so the reasoning is testable.
 
-    `changed_only=True` is what `--changed-only` passes -- a push or pull request.
-    A full sweep is now roughly six hours (2026-09-27; see docs/CHECKPOINT.md's CI
-    row), so a push runs only what its own diff can have affected and **never
-    escalates at all** (the controller's ruling, 2026-09-27, on the PI's intent:
-    "the full check nightly only"); the sharded nightly `--all` sweep covers every
+    `changed_only=True` is what `--changed-only` passes -- a push, a pull request, or a
+    branch's sweep before its merge (since 2026-12-24). Each runs only what its own diff can
+    have affected and **never escalates at all** (the controller's ruling, 2026-09-27; the
+    PI, 2026-12-24, "Only changes, full monthly"); the monthly `--all` sweep covers every
     escalation case instead.
 
     There are exactly two ways below that this function would otherwise escalate
     to every module -- a GLOBAL path, and a `tasks/` path, since reference tasks
     are inputs to many tests just as a GLOBAL file changes what every test sees --
     and `changed_only` is checked in both, not in one and forgotten in the other.
-    Each says, when it would have escalated, that it did not and that the nightly
+    The reason names each such file, and says that it did not escalate and that the monthly
     sweep covers it, so the log does not read like a full check that happened to
     select nothing. **Not escalating adds nothing; it never removes anything**: the
     modules the change touched directly, and their own test files, are still swept
@@ -223,20 +229,17 @@ def select(changed: list[str], *, changed_only: bool = False) -> tuple[list[str]
     # (fix of 2026-09-28; until then a shared path returned an empty selection early,
     # so a push touching `conftest.py` and `serve.py` swept neither).
     not_escalated = ""
-    if any(path in GLOBAL for path in changed):
-        hit = next(path for path in changed if path in GLOBAL)
-        if not changed_only:
-            return sorted(RETURNS), f"{hit} changed; it alters what every test sees"
-        not_escalated = (
-            f"{hit} changed; --changed-only does not escalate on it -- "
-            f"the nightly full sweep covers it"
-        )
-    elif any(path.startswith("tasks/") for path in changed):
-        if not changed_only:
+    shared = [path for path in changed if path in GLOBAL]
+    tasks = [path for path in changed if path.startswith("tasks/")]
+    if not changed_only:
+        if shared:
+            return sorted(RETURNS), f"{shared[0]} changed; it alters what every test sees"
+        if tasks:
             return sorted(RETURNS), "tasks/ changed; reference tasks are inputs to many tests"
+    elif shared or tasks:
         not_escalated = (
-            "tasks/ changed; --changed-only does not escalate on it -- "
-            "the nightly full sweep covers it"
+            f"{', '.join(shared + tasks)} changed; --changed-only does not escalate on it -- "
+            f"the monthly full sweep covers it"
         )
 
     chosen: set[str] = set()
@@ -248,7 +251,7 @@ def select(changed: list[str], *, changed_only: bool = False) -> tuple[list[str]
         elif path.startswith("tests/test_") and path.endswith(".py"):
             # `tests/test_<module>.py` covers `wl_xgameover/<module>.py`. A test file with
             # no module of that name -- `test_reference_tasks.py` -- selects nothing,
-            # and the nightly is what covers the gap that leaves.
+            # and the monthly full sweep is what covers the gap that leaves.
             stem = Path(path).stem[len("test_") :]
             if stem in RETURNS:
                 chosen.add(stem)
@@ -423,11 +426,16 @@ def parse_shard(value: str) -> tuple[int, int]:
 
 
 def changed_files(base: str | None) -> list[str] | None:
-    """Paths changed since `base`, or `None` when that cannot be determined."""
+    """Paths changed since `base`, or `None` when that cannot be determined.
+
+    **Both paths of a moved file** (`--no-renames`, since 2026-12-07; the review's Minor 4).
+    With git's default rename detection a moved file lists only its new path, so a test
+    file moved from `test_a.py` to `test_b.py` left module `a` unselected. Read without it,
+    a move is the old path deleted and the new one added, and each selects its module."""
     if not base or set(base) == {"0"}:
         return None
     result = subprocess.run(
-        ["git", "diff", "--name-only", f"{base}...HEAD"],
+        ["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"],
         cwd=ROOT, capture_output=True, text=True,
     )
     if result.returncode != 0:
@@ -539,7 +547,7 @@ def _sweep(plan: list[tuple[str, list[str] | None]], mapped: str | None) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--all", action="store_true", help="every module (the nightly, and workflow_dispatch)"
+        "--all", action="store_true", help="every module (the monthly sweep, and workflow_dispatch)"
     )
     parser.add_argument("--base", help="git ref to diff against")
     parser.add_argument(
@@ -547,7 +555,7 @@ def main() -> int:
         action="store_true",
         help=(
             "only modules whose own source or test file changed; never escalates on "
-            "GLOBAL (pushes and pull requests -- the nightly --all sweep covers the "
+            "GLOBAL (pushes and pull requests -- the monthly --all sweep covers the "
             "rest)"
         ),
     )
@@ -599,7 +607,7 @@ def main() -> int:
     print(f"  selected: {', '.join(modules) if modules else '(none)'}")
 
     # --shard is literal: it cuts the functions of whatever `modules` already is,
-    # never re-expanding it. `ci.yml` pairs it with `--all` (the nightly) and with
+    # never re-expanding it. `ci.yml` pairs it with `--all` (the monthly sweep) and with
     # `--changed-only` (a push); a small selection cut twelve ways is mostly empty
     # shards, and an empty shard passes at once.
     plan: list[tuple[str, list[str] | None]] = [(module, None) for module in modules]
@@ -649,7 +657,7 @@ def main() -> int:
         plan = chosen
 
     if not modules:
-        print("  nothing this change could have affected; the nightly sweep covers the rest")
+        print("  nothing this change could have affected; the monthly full sweep covers the rest")
         return 0
     map_from = 1 if args.by_time else MAP_FROM
     if args.dry_run:

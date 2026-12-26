@@ -75,6 +75,9 @@ seconds, and the first nightly under the CI-time build is the measurement.
 #: `MAP_DIRS`, the usage examples), the progress plugin is `wlxgo_suite_progress`, its variables are
 #: `WLXGO_SUITE_PROGRESS`, `WLXGO_COV_CONTEXT` and `WLXGO_SUITE_SELECT` (this repository's variables
 #: start `WLXGO_`), and temporary files start `wlxgo-`.
+#: Reconciled with wl-xcon's `origin/main` at 134c6cc4df492e4619db8641059ab8b5a3c09903 (2026-12-25): nothing
+#: taken. Since the copy it gained maps from another tree (`--adopt-map`), which only save time, and
+#: two hours for a baseline, where this suite takes minutes; no verdict is reached otherwise.
 #: The comments' history (XC- items, CI runs, dates) is wl-xcon's, kept as the reasons the code
 #: is as it is. A fix made there is not made here unless it is copied.
 
