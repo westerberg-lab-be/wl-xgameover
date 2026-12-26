@@ -299,4 +299,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Say what passed
-        run: echo "The mutation check passed on ${{ github.sha }}, and on everything before it."
+        run: echo "The mutation check passed on ${{ github.sha }}, and on the modules changed before it."
